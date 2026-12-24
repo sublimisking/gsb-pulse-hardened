@@ -1,4 +1,6 @@
 ﻿# Clean build from uv.lock: tests, one-folder app, installer, portable EXE, SHA-256. Run: powershell -File packaging\build.ps1
+# -SkipTests: only when the tests have just passed on the same source.
+param([switch]$SkipTests)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -18,14 +20,14 @@ foreach ($folder in "build", "dist") {
 }
 Invoke-Checked "uv" @("sync", "--locked")
 $python = Join-Path $root ".venv\Scripts\python.exe"
-Invoke-Checked $python @("-m", "pytest", "-q")
+if (-not $SkipTests) { Invoke-Checked $python @("-m", "pytest", "-q") }
 Invoke-Checked $python @("-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", "build\app", "--workpath", "build\work", "packaging\gsb_pulse.spec")
 $version = & $python -c "from pulse.version import __version__; print(__version__)"
 Invoke-Checked $iscc @("/Qp", "/DMyAppVersion=$version", "packaging\gsb_pulse.iss")
 
-$installer = Join-Path $root "dist\GSB-Pulse-Setup.exe"
-$portable = Join-Path $root "dist\GSB-Pulse-Tasinabilir.exe"
-Copy-Item "build\app\GSB-Pulse-Tasinabilir.exe" $portable
+$installer = Join-Path $root "dist\GSB-Pulse-Hardened-Setup.exe"
+$portable = Join-Path $root "dist\GSB-Pulse-Hardened-Tasinabilir.exe"
+Copy-Item "build\app\GSB-Pulse-Hardened-Tasinabilir.exe" $portable
 foreach ($file in $installer, $portable) {
     $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
     Set-Content -Path "$file.sha256" -Value "$hash *$(Split-Path -Leaf $file)" -Encoding ascii
