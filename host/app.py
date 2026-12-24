@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import ctypes
 import logging
-import os
 import subprocess
 import sys
 import threading
@@ -12,7 +10,7 @@ import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import urlencode
 
 from host.bridge import build_bridge
 from host.instance import SingleInstance
@@ -21,25 +19,17 @@ from host.window import MainWindow, UiPump
 from pulse.portal.client import BASE_URL
 from pulse.system import paths
 from pulse.system.autostart import Autostart
+from pulse.update import RELEASES_URL
+from pulse.version import APP_NAME, REPOSITORY, __version__, windows_name
 
 logger = logging.getLogger("pulse.host")
 
-_ISSUES_URL = "https://github.com/UruxUs/gsb-pulse/issues/new"
+_ISSUES_URL = f"https://github.com/{REPOSITORY}/issues/new"
 _REPAINT = "requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));"
 
 
 def resource(relative: str) -> Path:
     return Path(getattr(sys, "_MEIPASS", None) or Path(__file__).resolve().parent.parent) / relative
-
-
-def _run_elevated(program: str, parameters: str) -> bool:
-    execute = ctypes.WinDLL("shell32").ShellExecuteW
-    execute.restype = ctypes.c_void_p
-    return (execute(None, "runas", program, parameters, None, 1) or 0) > 32
-
-
-def _is_admin() -> bool:
-    return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())
 
 
 def _in_background(call: Callable[[], Any]) -> Callable[[], None]:
@@ -56,14 +46,10 @@ class Host:
         data_dir: Path | None = None,
         open_url: Callable[[str], Any] = webbrowser.open,
         popen: Callable[[str], Any] = subprocess.Popen,
-        run_elevated: Callable[[str, str], bool] = _run_elevated,
-        is_admin: Callable[[], bool] = _is_admin,
     ) -> None:
         self._instance = instance
         self._open_url = open_url
         self._popen = popen
-        self._run_elevated = run_elevated
-        self._is_admin = is_admin
         self._quitting = False
         self._visible = not minimized
         self.pump = UiPump(lambda script: self.window.run_js(script))
@@ -78,9 +64,9 @@ class Host:
         self.service = service_factory(self.emit, data_dir=data_dir)
         self.service.set_ui_visible(self._visible)
         functions = build_bridge(self.service, {
-            "request_admin_relaunch": self.request_admin_relaunch,
             "open_portal_browser": self.open_portal_browser,
             "open_feedback_page": self.open_feedback_page,
+            "open_release_page": self.open_release_page,
             "show_log_file": self.show_log_file,
         })
         self.window = MainWindow(
@@ -138,7 +124,7 @@ class Host:
             _in_background(lambda: self._prompt_kick(payload))()
             return
         elif event_type == "notify" and self._setting("notifications"):
-            self.tray.notify(payload.get("title", "GSB Pulse"), payload.get("message", ""))
+            self.tray.notify(payload.get("title", APP_NAME), payload.get("message", ""))
         self.pump.put(event_type, payload)
 
     def _prompt_kick(self, payload: Any) -> None:
@@ -175,34 +161,18 @@ class Host:
 
     # ── Bridge functions owned by the host ──────────────────────────────────
 
-    def request_admin_relaunch(self) -> dict[str, Any]:
-        if self._is_admin():
-            return {"ok": True, "message": "Uygulama zaten yönetici olarak çalışıyor."}
-        parameters = "" if getattr(sys, "frozen", False) else f'"{Path(sys.argv[0]).resolve()}"'
-        self._instance.announce_handover()
-        # The one-file EXE: the new process must unpack itself, not reuse the folder this one deletes on exit.
-        os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
-        if not self._run_elevated(sys.executable, parameters):
-            self._instance.cancel_handover()
-            return {"ok": False, "message": "Windows izni verilmedi, uygulama eskisi gibi çalışıyor."}
-        threading.Timer(0.4, self.quit).start()  # lets this answer reach the page
-        return {"ok": True, "message": "Uygulama yönetici olarak yeniden açılıyor…"}
-
     def open_portal_browser(self) -> bool:
         self._open_url(BASE_URL)
         return True
 
     def open_feedback_page(self) -> bool:
-        title = f"[Masaüstü v{self.service.snapshot()['app_version']}] Geri Bildirim / Sorun Bildirimi"
-        body = (
-            "### Yaşadığınız Sorun veya Öneri\n"
-            "(Kısaca açıklayın)\n\n"
-            "### Teknik Bilgi (Şifresiz / Kişisel Veri İçermez)\n"
-            "```\n"
-            f"{self.service.get_sanitized_diagnostics()}\n"
-            "```\n"
-        )
-        self._open_url(f"{_ISSUES_URL}?title={quote(title)}&body={quote(body)}")
+        """The empty issue form; only the app and Windows versions are filled in, visibly."""
+        query = urlencode({"template": "bug.yml", "surum": f"{__version__}, {windows_name()}"})
+        self._open_url(f"{_ISSUES_URL}?{query}")
+        return True
+
+    def open_release_page(self) -> bool:
+        self._open_url(RELEASES_URL)
         return True
 
     def show_log_file(self) -> dict[str, Any]:

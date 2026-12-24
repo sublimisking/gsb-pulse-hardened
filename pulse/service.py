@@ -4,24 +4,25 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-import sys
 import threading
 import time
 from typing import Any
 
+from pulse import update
 from pulse.engine import Engine
 from pulse.portal.client import PortalClient
 from pulse.portal.tls import context_factories
 from pulse.store.log import AppLog
+from pulse.store.takeover import take_over
 from pulse.store.vault import Vault
 from pulse.system import dns as dns_module
-from pulse.system import paths, probes as probes_module
+from pulse.system import original, paths, probes as probes_module
 from pulse.system.autostart import Autostart
 from pulse.system.dns import DNS_PRESETS, Dns
 from pulse.system.traffic import TrafficMeter, active_adapter_name
 from pulse.system.warp import Warp
 from pulse.system.wifi import Wifi
-from pulse.version import __version__
+from pulse.version import APP_NAME, __version__, windows_name
 from pulse.worker import Result
 
 DNS_STATE_FILE = "dns.json"  # also what the uninstaller's --restore-dns needs
@@ -40,22 +41,26 @@ class Service:
         probes: Any = probes_module, traffic: Any = None, autostart: Any = None,
         resolve: Callable[[], str] = dns_module.resolve_portal_ip,
         benchmark: Callable[[], dict[str, Any]] = dns_module.benchmark,
+        other_app: Callable[[], bool] = original.is_running, check_update: Callable[[], dict[str, Any]] = update.check,
         clock: Callable[[], float] = time.time, monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] | None = None, spawn: Callable[[Callable[[], None]], None] | None = None,
     ) -> None:
         folder = Path(data_dir) if data_dir else paths.data_dir()
+        taken_over = take_over(folder, paths.data_dir().with_name(paths.ORIGINAL_DIR_NAME))  # before anything creates it
         self._log = AppLog(folder / "logs")
         self._vault = Vault(folder, protector, self._log.redactor, clock)
         self._wifi = wifi or Wifi()
         self._dns = dns or Dns(folder / DNS_STATE_FILE, self._wifi.interface_guid)
         self._warp = warp or Warp()
-        self._probes, self._benchmark = probes, benchmark
+        self._probes, self._benchmark, self._check_update = probes, benchmark, check_update
         self._autostart = autostart or Autostart()
         self._engine = Engine(
             vault=self._vault, log=self._log, emit=emit, make_portal=make_portal, wifi=self._wifi, dns=self._dns,
             warp=self._warp, probes=probes, resolve=resolve, clock=clock, monotonic=monotonic, sleep=sleep, spawn=spawn,
+            other_app=other_app,
             traffic=traffic or TrafficMeter(lambda: active_adapter_name(self._wifi.interface_guid())),
         )
+        self._engine.notice = taken_over
         self._clock = clock
         self._log.on_entry = lambda entry: self._engine.emit("log", entry)
 
@@ -63,7 +68,9 @@ class Service:
 
     def start(self) -> None:
         self._log.install_exception_hooks()
-        self._log.add("info", "GSB Pulse başlatıldı. Wi-Fi, DNS ve giriş sayfasına bakılıyor…")
+        self._log.add("info", f"{APP_NAME} başlatıldı. Wi-Fi, DNS ve giriş sayfasına bakılıyor…")
+        if self._engine.notice:
+            self._log.add("info", self._engine.notice)
         self._tell_notices()
         autostart = self._autostart.is_enabled()
         if self._vault.settings()["start_with_windows"] != autostart:
@@ -95,7 +102,12 @@ class Service:
         while self._vault.notices:
             message = self._vault.notices.pop(0)
             self._log.add("warn", message)
-            self._engine.notify("warn", "GSB Pulse", message)
+            self._engine.notify("warn", APP_NAME, message)
+
+    def dismiss_notice(self) -> bool:
+        self._engine.notice = ""
+        self._engine.publish()
+        return True
 
     # -- state and log
 
@@ -123,12 +135,12 @@ class Service:
 
     def get_sanitized_diagnostics(self) -> str:
         state = self.get_state()
-        wifi, windows = state["wifi"], sys.getwindowsversion()
+        wifi = state["wifi"]
         band = wifi["band"] or ("Bağlı" if wifi["connected"] else "Yok")
         chain = "açık" if state["settings"]["tls_chain_fallback"] else "kapalı"
         return self._log.redactor(
-            f"Uygulama: GSB Pulse Masaüstü v{__version__}\n"
-            f"Sistem: Windows {11 if windows.build >= 22000 else 10} ({windows.build})\n"
+            f"Uygulama: {APP_NAME} v{__version__}\n"
+            f"Sistem: {windows_name()}\n"
             f"Durum: {state['overall_status']} | Wi-Fi: {band}\n"
             f"Sertifika denetimi: her zaman açık (yedek sertifika {chain})\n"
             f"Son giriş sayfası hatası: {state['portal']['error'] or self._engine.portal.last_error or 'Yok'}"
@@ -303,11 +315,10 @@ class Service:
         return result
 
     def check_updates(self) -> dict[str, Any]:
-        version = f"v{__version__}"
-        return {
-            "ok": True, "has_update": False, "latest_version": version, "current_version": version, "release_url": "",
-            "message": f"Bu özel bir sürüm. Yeni sürümler elle kurulur (şu anki sürüm: {version}).",
-        }
+        """Only ever called by the button."""
+        result = self._check_update()
+        self._log.add("info" if result["ok"] else "warn", result["message"])
+        return result
 
     # -- accounts
 

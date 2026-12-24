@@ -210,9 +210,6 @@ class WindowsDns:
                     return str(value)
         return ""
 
-    def is_admin(self) -> bool:
-        return bool(ctypes.WinDLL("shell32", winmode=0x800).IsUserAnAdmin())
-
     def flush(self) -> bool:
         fn = ctypes.WinDLL("dnsapi", winmode=0x800).DnsFlushResolverCache
         fn.argtypes, fn.restype = [], wintypes.BOOL
@@ -432,7 +429,6 @@ class Dns:
             "preset_id": preset,
             "custom_dns_on": mode == "static",
             "using_public_dns": any(s in KNOWN_PUBLIC_DNS for s in servers),
-            "is_admin": self._system.is_admin(),
             "presets": DNS_PRESETS,
         }
 
@@ -511,7 +507,7 @@ class Dns:
         if before != servers:
             added = adapter.guid not in saved
             if added:
-                # A preset with nothing saved was set by an earlier version, so what preceded it was automatic.
+                # A preset with nothing saved was not set by this app; going back then means automatic.
                 ours = set(before) & WARP_PROXY_DNS or before in PRESET_SERVERS
                 saved[adapter.guid] = [] if ours else before
                 try:

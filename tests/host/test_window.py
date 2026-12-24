@@ -252,7 +252,7 @@ def cards_only_say_what_is_known(page):
     logout = _describe(page, {**login, "autopilot": {"reason": "logout"}})
     assert "uygulama veya bilgisayar yeniden açılırsa" in logout["text"]
     other = _describe(page, {**login, "autopilot": {"reason": "other_device"}})
-    assert "olabilir" in other["title"] and "eski bir GSB Pulse" in other["text"]
+    assert "olabilir" in other["title"] and "otomatik bağlanma açık olabilir" in other["text"]
 
     denied = {"state": "location_denied", "connected": True, "ssid": ""}
     for status in ("offline", "online_non_gsb"):
@@ -492,6 +492,36 @@ def lists_are_rendered_only_on_change(page):
     page.service.push(accounts=second_active, dns={**DNS, "preset_id": "cloudflare"})
     page.wait(kept, [False, False, False])
     assert page.value("document.querySelector('#simple-account-select').value") == "a2"
+
+
+BANNER = """['#message-title', '#btn-dismiss-notice', '#btn-import-legacy-banner'].map((s) => {
+  const e = document.querySelector(s); return e.checkVisibility() ? e.textContent : ''; })"""
+
+
+@check
+def the_banner_shows_the_most_important_message(page):
+    old = [{"suggested_label": "Eski", "path": "x", "tc_masked": "100******46"}]
+    page.service.push(accounts=[], legacy_configs=old, notice="Kopyalandı.", other_app_running=True)
+    page.wait(BANNER, ["Diğer GSB Pulse uygulaması da açık", "", ""])
+    page.service.push(other_app_running=False)
+    page.wait(BANNER, ["Bu bilgisayarda eski bir GSB Pulse bulundu", "Tamam", ""])
+    assert page.value("document.querySelector('#message-text').textContent") == "Kopyalandı."
+    page.click("#btn-dismiss-notice")
+    page.service.push(notice="")
+    assert ("dismiss_notice",) in page.service.calls
+    page.wait(BANNER, ["Bu bilgisayarda eski bir GSB hesabı bulundu", "", "Hesabı al"])
+    page.service.push(accounts=ACCOUNTS, legacy_configs=[])
+    page.wait(BANNER, ["", "", ""])
+
+
+@check
+def the_download_page_is_offered_only_for_a_new_version(page):
+    hidden = "document.querySelector('#btn-open-release').classList.contains('hidden')"
+    for has_update in (True, False):
+        page.service.answers["check_updates"] = {"ok": True, "has_update": has_update, "message": "bakıldı"}
+        page.click_when("#btn-check-updates")
+        page.wait(hidden, not has_update)
+    page.clear_toasts()
 
 
 @check

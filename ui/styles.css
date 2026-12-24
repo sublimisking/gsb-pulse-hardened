@@ -1,4 +1,4 @@
-/* GSB Pulse
+/* GSB Pulse Hardened
  * Four themes, one set of names. Text sizes: 15px body, 13px secondary, nothing smaller.
  * tests/host/test_readability.py checks sizes and the WCAG AA contrast of every theme.
  */
@@ -216,7 +216,7 @@ html[data-mode="advanced"] .simple-brand-inline { display: none !important; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 12px; border-bottom: 1px solid var(--border); }
 .brand-logo { width: 34px; height: 34px; flex-shrink: 0; }
 .brand-logo svg { width: 100%; height: 100%; display: block; }
-.brand-name { font-size: 17px; font-weight: 700; }
+.brand-name { font-size: 17px; font-weight: 700; line-height: 1.15; }
 
 .nav-list { display: flex; flex-direction: column; gap: 3px; }
 .nav-btn {

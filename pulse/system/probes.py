@@ -9,6 +9,9 @@ from typing import Any, Callable
 
 import requests
 
+from pulse.version import __version__
+
+USER_AGENT = f"GSBPulseHardened/{__version__}"
 CONNECTIVITY_PROBES = [
     ("http://clients3.google.com/generate_204", 204),
     ("http://connectivitycheck.gstatic.com/generate_204", 204),
@@ -129,7 +132,7 @@ def speed_test(
         return round(used / (1024.0 * 1024.0), 2)
 
     session = make_session()
-    session.headers.update({"User-Agent": "GSBPulse/3.0", "Cache-Control": "no-cache"})
+    session.headers.update({"User-Agent": USER_AGENT, "Cache-Control": "no-cache"})
     try:
         first = session.get(f"{SPEED_URL}/__down?bytes=0", timeout=5.0)
         if first.status_code >= 400:

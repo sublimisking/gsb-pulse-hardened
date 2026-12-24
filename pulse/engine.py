@@ -12,6 +12,7 @@ from pulse.portal.client import MSG_NOT_ACCEPTED, KickTicket, LoginResult
 from pulse.portal.parsing import PortalStatus, fold
 from pulse.store.vault import Credentials, DecryptError
 from pulse.system.wifi import normalize_bssid
+from pulse.version import APP_NAME
 from pulse.worker import Backoff, Command, Result
 
 RAPID_TAKEOVER_SECONDS = 120.0
@@ -45,8 +46,8 @@ YIELDED = (
     "Bu bilgisayara geçmek için Bu bilgisayara geç düğmesine basın."
 )
 YIELDED_SOON = (
-    "Bağlandıktan kısa süre sonra başka bir cihaz oturumu aldı (o cihazdaki eski bir GSB Pulse sormadan geçiyor "
-    "olabilir). İki cihaz birbirini atmasın diye otomatik bağlanma bekliyor."
+    "Bağlandıktan kısa süre sonra başka bir cihaz oturumu aldı (o cihazda da otomatik bağlanma "
+    "açık olabilir). İki cihaz birbirini atmasın diye otomatik bağlanma bekliyor."
 )
 
 _logger = logging.getLogger("pulse")
@@ -152,6 +153,8 @@ class Engine(Monitor):
         if not self._fresh:
             return
         self._fresh = False
+        if self.watch_other_app():
+            return
         now = self._mono()
         with self._lock:
             allowed = self._intent.allows(now) and not self._open_kick() and not self._logout_due()
@@ -530,7 +533,7 @@ class Engine(Monitor):
         self._remember(status)
         self.log.add("success", result.message)
         if is_new or not (result.status == "connected" or was_open or unattended):
-            self.notify("success", "GSB Pulse", result.message)
+            self.notify("success", APP_NAME, result.message)
 
     # -- logout
 

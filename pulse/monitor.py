@@ -1,4 +1,4 @@
-"""What the app knows: facts, checks that are dropped when stale, account binding and the snapshot (section 4)."""
+"""What the app knows: facts, checks that are dropped when stale, account binding and the snapshot."""
 
 from __future__ import annotations
 
@@ -17,11 +17,16 @@ from pulse.snapshot import Facts
 from pulse.store.log import AppLog
 from pulse.store.vault import Vault
 from pulse.system.wifi import LOCATION_DENIED
+from pulse.version import APP_NAME
 from pulse.worker import Worker
 
 HEARTBEAT_LIMIT = 180.0
 CHECK_LIMIT = 90.0  # a check takes 30 s at worst
 CACHE_SECONDS = 240
+OTHER_APP = (
+    "Diğer GSB Pulse uygulaması da açık. İkisi aynı oturum için yarışmasın diye otomatik bağlanma bekliyor. "
+    "Bu uygulamayı kullanmak için diğerinden çıkın."
+)
 
 _logger = logging.getLogger("pulse")
 
@@ -41,13 +46,13 @@ class Monitor(Worker):
         make_portal: Callable[[bool, Callable[[float], None]], Any], wifi: Any, dns: Any, warp: Any,
         probes: Any, traffic: Any, resolve: Callable[[], str], clock: Callable[[], float] = time.time,
         monotonic: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] | None = None,
-        spawn: Callable[[Callable[[], None]], None] | None = None,
+        spawn: Callable[[Callable[[], None]], None] | None = None, other_app: Callable[[], bool] = lambda: False,
     ) -> None:
         super().__init__(monotonic)
         self.vault, self.log, self.wifi, self.dns = vault, log, wifi, dns
         self.warp, self.probes, self.traffic, self._resolve_portal = warp, probes, traffic, resolve
         self._emit_event, self._clock, self._make_portal = emit, clock, make_portal
-        self._sleep = sleep or self.nap
+        self._sleep, self._other_app = sleep or self.nap, other_app
         self._spawn = spawn or (lambda work: threading.Thread(target=work, daemon=True, name="pulse-check").start())
         self.rebuild_portal()
 
@@ -57,6 +62,8 @@ class Monitor(Worker):
         self._bandwidth = traffic.sample()
         self.visible = True
         self.legacy_configs: list[dict[str, str]] = []
+        self.notice = ""  # shown until the user closes it
+        self.other_app_running = False
 
         now = monotonic()
         self._intent = Intent()
@@ -101,10 +108,27 @@ class Monitor(Worker):
                 _logger.exception("Trafik ölçülemedi")
             self._traffic_failed = True
         super().pulse()
+        self.watch_other_app()
         alive = self.alive()
         if alive != self._was_alive:
             self._was_alive = alive
             self.publish()
+
+    def watch_other_app(self) -> bool:
+        """Whether the original app runs now; tells the user when that changes."""
+        running = self._other_app()
+        with self._lock:
+            changed, self.other_app_running = running != self.other_app_running, running
+        if changed and running:
+            self.log.add("warn", OTHER_APP)
+            self.notify("warn", APP_NAME, OTHER_APP)
+        elif changed:
+            self.log.add("info", "Diğer GSB Pulse uygulaması kapandı, otomatik bağlanma devam edebilir.")
+            self._next_check = float("-inf")
+            self.wake()
+        if changed:
+            self.publish()
+        return running
 
     def _heartbeat(self) -> float:
         """The older of: last worker round without an error, last completed check."""
@@ -170,6 +194,9 @@ class Monitor(Worker):
         paused = settings["auto_pilot"] and not facts.portal.authenticated
         beat_age = self._mono() - self._heartbeat()
         pause_message = intent.message if paused and not intent.allows(self._mono()) else ""
+        reason = pause_reason(intent) if pause_message else ""
+        if paused and self.other_app_running and not reason:
+            pause_message, reason = OTHER_APP, "other_app"
         return snapshot.build(
             facts, now=self._clock(), busy=busy, busy_message=busy_message if busy else "", settings=settings,
             accounts=self.vault.accounts(), active_account_id=active,
@@ -177,10 +204,10 @@ class Monitor(Worker):
             today=self.vault.todays_quota_history(account) if account else [],
             bandwidth=bandwidth, pending_kick=self._kick_info(kick) if kick else None,
             pause_message=pause_message,
-            legacy_configs=self.legacy_configs, auto_logout_at=logout_at,
+            notice=self.notice, other_app_running=self.other_app_running, legacy_configs=self.legacy_configs, auto_logout_at=logout_at,
             autopilot={
                 "intent": State.ACTIVE.value if intent.allows(self._mono()) else intent.state.value,
-                "reason": pause_reason(intent) if pause_message else "",
+                "reason": reason,
                 "alive": self.alive(), "heartbeat_at": self._clock() - beat_age,
             },
         )

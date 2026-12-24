@@ -32,9 +32,6 @@ class FakeSystem:
             raise PermissionError
         return self.static[guid]
 
-    def is_admin(self):
-        return False
-
     def flush(self):
         self.flushed += 1
         return True
@@ -71,7 +68,7 @@ def test_status_shape(make):
     d, _ = make()
     assert d.status() == {
         "interface": "Kablosuz Ağ Bağlantısı ş", "mode": "dhcp", "servers": ["10.0.0.1"], "preset_id": "dhcp",
-        "custom_dns_on": False, "using_public_dns": False, "is_admin": False, "presets": dns.DNS_PRESETS,
+        "custom_dns_on": False, "using_public_dns": False, "presets": dns.DNS_PRESETS,
     }
 
 

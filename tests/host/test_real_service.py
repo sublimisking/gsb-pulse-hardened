@@ -95,9 +95,9 @@ def test_a_day_with_the_app(tmp_path):
         # Diagnostics (not into the real clipboard) and the log.
         page.js("navigator.clipboard.writeText = async (text) => { window.__copied = text; };")
         page.click("#btn-copy-diag")
-        page.wait("(window.__copied || '').startsWith('Uygulama: GSB Pulse')")
+        page.wait("(window.__copied || '').startsWith('Uygulama: GSB Pulse Hardened')")
         page.click("[data-view='logs']")
-        page.wait("document.querySelector('#log-console').textContent.includes('GSB Pulse başlatıldı')")
+        page.wait("document.querySelector('#log-console').textContent.includes('GSB Pulse Hardened başlatıldı')")
         shown = page.value("window.__copied + document.querySelector('#log-console').textContent")
         written = worlds[0].service.log_path().read_text(encoding="utf-8")
         for secret in (TC, PASSWORD, "yanlis-sifre", OWNER, "Ana Hesap"):

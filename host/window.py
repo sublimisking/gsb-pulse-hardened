@@ -14,6 +14,8 @@ from urllib.parse import unquote
 
 import webview
 
+from pulse.version import APP_NAME
+
 logger = logging.getLogger("pulse.host")
 
 _SW_RESTORE = 9
@@ -45,7 +47,7 @@ class MainWindow:
         webview.settings["ALLOW_FILE_URLS"] = False
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = False
         self._win = webview.create_window(
-            title="GSB Pulse",
+            title=APP_NAME,
             url=self._page,
             width=1100,
             height=740,

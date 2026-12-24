@@ -14,6 +14,7 @@ SNAPSHOT_KEYS = {
     "warp": dict, "dns": dict, "bandwidth": dict, "settings": dict, "accounts": list,
     "active_account_id": (str, type(None)), "pending_kick": (dict, type(None)), "yielded_to_other_device": bool,
     "yield_message": str, "app_version": str, "quota_history": list, "legacy_configs": list,
+    "notice": str, "other_app_running": bool,
     "auto_logout_at": (int, float, type(None)), "autopilot": dict,
 }
 INNER_KEYS = {
@@ -23,7 +24,7 @@ INNER_KEYS = {
               "portal_version packages primary social fetched_at error",
     "quota_insights": "low_warning low_threshold_gb today_used_mb",
     "warp": "installed state connected label",
-    "dns": "interface mode servers preset_id custom_dns_on using_public_dns is_admin presets system_gsb_ip",
+    "dns": "interface mode servers preset_id custom_dns_on using_public_dns presets system_gsb_ip",
     "bandwidth": "rx_kbps tx_kbps session_rx_mb session_tx_mb session_total_mb spark_rx spark_tx",
 }
 
@@ -45,7 +46,7 @@ def test_snapshot_shape_b3(world, moment):
 
 def test_first_state(world):
     state = world.state
-    assert (state["overall_status"], state["contract_version"], state["app_version"]) == ("offline", "2.0", "3.1.1")
+    assert (state["overall_status"], state["contract_version"], state["app_version"]) == ("offline", "2.0", "3.2.0")
 
 
 def test_a_snapshot_is_a_copy(world):
@@ -139,17 +140,29 @@ def test_timer_limits(world):
     assert world.service.cancel_auto_logout()["ok"] and world.state["auto_logout_at"] is None
 
 
-def test_update_check_contacts_nobody(world):
-    result = world.service.check_updates()
-    assert set(result) == {"ok", "has_update", "latest_version", "current_version", "release_url", "message"}
-    assert result["ok"] and not result["has_update"] and "özel bir sürüm" in result["message"]
+def test_update_check_runs_only_when_asked(tmp_path):
+    asked = []
+    world = World(tmp_path, check_update=lambda: asked.append(1) or {"ok": True, "message": "bakıldı"})
+    world.service.start()
+    world.service.stop()
+    assert not asked
+    assert world.service.check_updates()["message"] == "bakıldı" and asked == [1]
+
+
+def test_takeover_is_told_until_closed(tmp_path, guard):
+    guard.original_data_dir.mkdir()
+    (guard.original_data_dir / "config.json").write_text('{"version": 2, "accounts": [], "settings": {}}', "utf-8")
+    world = World(tmp_path)
+    assert "ayarlarınız buraya kopyalandı" in world.state["notice"]
+    assert world.service.dismiss_notice() and world.state["notice"] == ""
+    assert World(tmp_path).state["notice"] == ""  # the next start says nothing
 
 
 def test_diagnostics_have_no_personal_data(world):
     world.add("Gizli Etiket")
     world.run(30)
     text = world.service.get_sanitized_diagnostics()
-    assert text.startswith("Uygulama: GSB Pulse Masaüstü v3.1.1") and "Sertifika denetimi: her zaman açık" in text
+    assert text.startswith("Uygulama: GSB Pulse Hardened v3.2.0") and "Sertifika denetimi: her zaman açık" in text
     assert "Gizli" not in text and "TEST KULLANICI" not in text
 
 

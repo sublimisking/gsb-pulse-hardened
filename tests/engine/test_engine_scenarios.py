@@ -6,6 +6,7 @@ from pulse.engine import (
     PAUSED_BY_LOGOUT, PAUSED_BY_REJECTION, STOPPED_AFTER_POSTS, WAITING_AFTER_POST, YIELDED, YIELDED_SOON,
 )
 from pulse.portal.client import _NetworkError
+from pulse.version import APP_NAME
 from tests.engine.engine_fakes import Time, dorm
 from tests.fakeportal import OWNER, PASSWORD, TC, FakePortal
 
@@ -27,7 +28,7 @@ def test_login_by_click(home, portal):
     assert (state["overall_status"], state["busy"]) == ("connected", False)
     assert state["portal"]["owner_name"] == OWNER and state["portal"]["primary"]["total_mb"] == 32768.0
     assert state["accounts"][0]["last_owner_name"] == OWNER and len(state["quota_history"]) == 1
-    assert [n["title"] for n in home.of("notify")] == ["GSB Pulse"] and home.traffic.resets == 1
+    assert [n["title"] for n in home.of("notify")] == [APP_NAME] and home.traffic.resets == 1
     messages = [s["busy_message"] for s in home.of("state") if s["busy"]]
     assert "Giriş yapılıyor (1/6. deneme)…" in messages
 

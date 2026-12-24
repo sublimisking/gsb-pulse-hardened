@@ -8,7 +8,8 @@ import winreg
 from collections.abc import Mapping
 from pathlib import Path
 
-APP_DIR_NAME = "GSBPulse"
+APP_DIR_NAME = "GSBPulseHardened"
+ORIGINAL_DIR_NAME = "GSBPulse"  # only ever read, once (pulse/store/takeover.py)
 
 
 def data_dir(env: Mapping[str, str] | None = None) -> Path:

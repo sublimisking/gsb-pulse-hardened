@@ -7,7 +7,8 @@ from PyInstaller.utils.win32.versioninfo import (
 )
 
 root = Path(SPECPATH).parent
-version = runpy.run_path(str(root / "pulse" / "version.py"))["__version__"]
+source = runpy.run_path(str(root / "pulse" / "version.py"))
+version, app_name = source["__version__"], source["APP_NAME"]
 numbers = tuple(int(part) for part in (version.split(".") + ["0"] * 4)[:4])
 
 a = Analysis(
@@ -33,13 +34,13 @@ def version_info(filename):
         ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
         kids=[
             StringFileInfo([StringTable("041F04B0", [
-                StringStruct("CompanyName", "UruxUs"),
-                StringStruct("FileDescription", "GSB Pulse"),
+                StringStruct("CompanyName", "sublimisking"),
+                StringStruct("FileDescription", app_name),
                 StringStruct("FileVersion", version),
-                StringStruct("InternalName", "GSB Pulse"),
+                StringStruct("InternalName", app_name),
                 StringStruct("LegalCopyright", "MIT"),
                 StringStruct("OriginalFilename", filename),
-                StringStruct("ProductName", "GSB Pulse"),
+                StringStruct("ProductName", app_name),
                 StringStruct("ProductVersion", version),
             ])]),
             VarFileInfo([VarStruct("Translation", [0x041F, 1200])]),
@@ -62,5 +63,5 @@ def executable(name, *contents, **options):
     )
 
 
-COLLECT(executable("GSB Pulse", exclude_binaries=True), a.binaries, a.datas, upx=False, name="GSB Pulse")
-executable("GSB-Pulse-Tasinabilir", a.binaries, a.datas)  # the same contents in one file
+COLLECT(executable(app_name, exclude_binaries=True), a.binaries, a.datas, upx=False, name=app_name)
+executable("GSB-Pulse-Hardened-Tasinabilir", a.binaries, a.datas)  # the same contents in one file

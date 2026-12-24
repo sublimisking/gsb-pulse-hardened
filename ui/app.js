@@ -1,4 +1,4 @@
-/* GSB Pulse: page controller (simple and advanced mode, modems, DNS, accounts, settings) */
+/* GSB Pulse Hardened: page controller (simple and advanced mode, modems, DNS, accounts, settings) */
 (() => {
   const RING_CIRCUMFERENCE = 2 * Math.PI * 56;
   let currentState = null;
@@ -25,7 +25,7 @@
   const SELF_REPORTING = new Set([
     "connect", "takeover", "disconnect", "resolve_kick", "switch_account", "toggle_warp",
     "scan_modems", "connect_modem", "apply_dns_preset", "toggle_custom_dns", "apply_custom_dns",
-    "see_quota_disable_dns", "flush_dns", "request_admin_relaunch", "run_speed_test",
+    "see_quota_disable_dns", "flush_dns", "run_speed_test",
     "set_auto_logout", "cancel_auto_logout", "check_updates", "add_account", "update_account", "import_legacy",
   ]);
 
@@ -151,7 +151,7 @@
   function switchView(name) {
     $$(".nav-btn").forEach((b) => mark(b, b.dataset.view === name, "aria-current"));
     $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
-    $("#page-title").textContent = VIEW_TITLES[name] || "GSB Pulse";
+    $("#page-title").textContent = VIEW_TITLES[name] || "GSB Pulse Hardened";
     if (name === "logs") loadLogs();
     if (name === "modems" && cachedModems.length === 0) triggerModemScan(false);
     if (name === "dns" && currentState?.dns) renderDnsView(currentState.dns);
@@ -479,7 +479,6 @@
       $("#dns-gsb-ip").textContent = "Bulunamadı";
     }
 
-    $("#btn-relaunch-admin").classList.toggle("hidden", Boolean(dns.is_admin));
     const masterToggle = $("#dns-master-toggle");
     if (masterToggle) masterToggle.checked = Boolean(dns.custom_dns_on);
     $("#btn-dns-see-quota").classList.toggle("hidden", !dns.custom_dns_on);
@@ -541,12 +540,6 @@
   $("#btn-hero-see-quota").addEventListener("click", runSeeQuotaDisableDns);
   $("#btn-simple-see-quota").addEventListener("click", runSeeQuotaDisableDns);
   $("#btn-dns-see-quota").addEventListener("click", runSeeQuotaDisableDns);
-
-  $("#btn-relaunch-admin").addEventListener("click", async () => {
-    if (!api()) return;
-    const res = await api().request_admin_relaunch();
-    if (res && res.message) showToast(res.message, res.ok ? "info" : "warn");
-  });
 
   $("#btn-benchmark-dns").addEventListener("click", async () => {
     if (!api()) return;
@@ -722,6 +715,28 @@
     }
   }
 
+  // ── Banner: the most important of three messages ───────────────────────
+  function renderBanner(st) {
+    const legacy = (st.accounts || []).length ? [] : st.legacy_configs || [];
+    let title = "", text = "";
+    if (st.other_app_running) {
+      title = "Diğer GSB Pulse uygulaması da açık";
+      text = "İkisi aynı oturum için yarışır, bu yüzden burada otomatik bağlanma bekliyor. Birini kullanın: diğerinin saatin yanındaki simgesine sağ tıklayıp uygulamadan çıkın.";
+    } else if (st.notice) {
+      title = "Bu bilgisayarda eski bir GSB Pulse bulundu";
+      text = st.notice;
+    } else if (legacy.length) {
+      title = "Bu bilgisayarda eski bir GSB hesabı bulundu";
+      text = `${legacy.map((x) => x.tc_masked).join(", ")} numaralı hesabı tek tıkla buraya alabilirsiniz.`;
+    }
+    $("#message-banner").classList.toggle("hidden", !title);
+    $("#message-title").textContent = title;
+    $("#message-text").textContent = text;
+    $("#btn-dismiss-notice").classList.toggle("hidden", st.other_app_running || !st.notice);
+    $("#btn-import-legacy-banner").classList.toggle("hidden", st.other_app_running || Boolean(st.notice) || !legacy.length);
+  }
+  $("#btn-dismiss-notice").addEventListener("click", () => api() && api().dismiss_notice());
+
   // ── MAIN STATE RENDERER ─────────────────────────────────────────────────
   function renderState(st) {
     if (!st) return;
@@ -731,15 +746,7 @@
     applyTheme(settings.theme || "komuta");
     applyUiMode(settings.ui_mode || "simple");
 
-    // Legacy banner
-    const legacy = st.legacy_configs || [];
-    const banner = $("#legacy-import-banner");
-    if (legacy.length > 0 && (!st.accounts || st.accounts.length === 0)) {
-      banner.classList.remove("hidden");
-      $("#legacy-import-desc").textContent = `${legacy.map((x) => x.tc_masked).join(", ")} numaralı hesabı tek tıkla buraya alabilirsiniz.`;
-    } else {
-      banner.classList.add("hidden");
-    }
+    renderBanner(st);
 
     // Automatic connection
     const apOn = Boolean(settings.auto_pilot);
@@ -1192,7 +1199,7 @@
     );
   });
 
-  // Manual read-only update check button
+  // Update check: only on this click, nothing is downloaded
   const btnCheckUpdates = $("#btn-check-updates");
   if (btnCheckUpdates) {
     btnCheckUpdates.addEventListener("click", async () => {
@@ -1203,13 +1210,16 @@
         const statusEl = $("#update-status-text");
         if (statusEl && res && res.message) statusEl.textContent = res.message;
         if (res && res.message) showToast(res.message, res.ok ? "info" : "warn");
+        $("#btn-open-release").classList.toggle("hidden", !(res && res.has_update));
       } finally {
         btnCheckUpdates.disabled = false;
       }
     });
   }
 
-  // Zero-risk developer feedback & sanitized diagnostics copy
+  $("#btn-open-release").addEventListener("click", () => api() && api().open_release_page());
+
+  // Feedback page and technical summary
   const btnOpenFeedback = $("#btn-open-feedback");
   if (btnOpenFeedback) {
     btnOpenFeedback.addEventListener("click", () => {

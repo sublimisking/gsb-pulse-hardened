@@ -16,7 +16,7 @@ ACCOUNTS = [
 ]
 DNS = {
     "interface": "Wi-Fi", "mode": "dhcp", "servers": ["10.0.0.1"], "preset_id": "dhcp", "custom_dns_on": False,
-    "using_public_dns": False, "is_admin": False, "system_gsb_ip": "",
+    "using_public_dns": False, "system_gsb_ip": "",
     "presets": [
         {"id": "dhcp", "name": "Otomatik", "desc": "Yurt DNS", "primary": "", "secondary": "", "tag": "DHCP"},
         {"id": "cloudflare", "name": "Cloudflare", "desc": "Hızlı", "primary": "1.1.1.1", "secondary": "1.0.0.1",
@@ -41,7 +41,8 @@ SNAPSHOT = {
                  "tutorial_done": True, "tls_chain_fallback": True, "notifications": True, "minimize_to_tray": True,
                  "aggressive_retries": 6, "low_quota_warn_gb": 2.0, "target_ssid": "GSBWIFI"},
     "accounts": ACCOUNTS, "active_account_id": "a1", "pending_kick": None, "yielded_to_other_device": False,
-    "yield_message": "", "app_version": "3.1.1", "quota_history": [], "legacy_configs": [], "auto_logout_at": None,
+    "yield_message": "", "app_version": "3.2.0", "quota_history": [], "legacy_configs": [], "notice": "", "other_app_running": False,
+    "auto_logout_at": None,
     "autopilot": {"intent": "active", "reason": "", "alive": True, "heartbeat_at": 0},
 }
 

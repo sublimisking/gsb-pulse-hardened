@@ -4,32 +4,32 @@
 #endif
 ; DataDir and RunKey can be overridden only to try the uninstaller without touching the real ones.
 #ifndef DataDir
-  #define DataDir "{userappdata}\GSBPulse"
+  #define DataDir "{userappdata}\GSBPulseHardened"
 #endif
 #ifndef RunKey
   #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 #endif
-#define MyAppName "GSB Pulse"
-#define MyAppPublisher "UruxUs"
-#define MyAppURL "https://github.com/UruxUs/gsb-pulse"
-#define MyAppExeName "GSB Pulse.exe"
+#define MyAppName "GSB Pulse Hardened"
+#define MyAppPublisher "sublimisking"
+#define MyAppURL "https://github.com/sublimisking/gsb-pulse-hardened"
+#define MyAppExeName "GSB Pulse Hardened.exe"
 
 [Setup]
-AppId={{8F9E7D6C-5B4A-4321-9876-GSBPULSE2026}
+AppId={{7996EA5B-97E1-4A0D-9854-B241680AABB6}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 VersionInfoVersion={#MyAppVersion}
-; The app's mutex (host\instance.py), also held by earlier versions.
-AppMutex=Global\GSBPulse_SingleInstance_Mutex_v1
-DefaultDirName={localappdata}\Programs\GSB Pulse
+; The app's mutex (host\instance.py).
+AppMutex=Global\GSBPulseHardened_SingleInstance_Mutex_v1
+DefaultDirName={localappdata}\Programs\GSB Pulse Hardened
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=GSB-Pulse-Setup
+OutputBaseFilename=GSB-Pulse-Hardened-Setup
 SetupIconFile=..\assets\gsb_pulse.ico
 Compression=lzma2
 SolidCompression=yes
@@ -49,25 +49,27 @@ turkish.StartupTask=Windows açılışında arka planda başlat
 english.StartupTask=Start in the background with Windows
 turkish.TaskGroup=Ek görevler:
 english.TaskGroup=Additional tasks:
-turkish.RunApp=GSB Pulse uygulamasını başlat
-english.RunApp=Launch GSB Pulse
-turkish.RestoreDns=GSB Pulse bu bilgisayarın DNS ayarını değiştirmiş. Önceki ayar geri yüklensin mi? (Windows yönetici izni isteyebilir.)
-english.RestoreDns=GSB Pulse changed this computer's DNS setting. Restore the previous one? (Windows may ask for administrator permission.)
+turkish.RunApp=GSB Pulse Hardened uygulamasını başlat
+english.RunApp=Launch GSB Pulse Hardened
+turkish.RestoreDns=GSB Pulse Hardened bu bilgisayarın DNS ayarını değiştirmiş. Önceki ayar geri yüklensin mi? (Windows yönetici izni isteyebilir.)
+english.RestoreDns=GSB Pulse Hardened changed this computer's DNS setting. Restore the previous one? (Windows may ask for administrator permission.)
 turkish.RestoreDnsFailed=DNS ayarı geri yüklenemedi. Windows ağ ayarlarından DNS'i "Otomatik" yapabilirsiniz.
 english.RestoreDnsFailed=The DNS setting could not be restored. You can set DNS back to "Automatic" in Windows network settings.
 turkish.DeleteData=Kayıtlı hesaplar, ayarlar ve kayıt dosyaları da silinsin mi?
 english.DeleteData=Also delete saved accounts, settings and logs?
+turkish.BothApps=GSB Pulse bu bilgisayarda kuruluysa olduğu gibi kalır. İki uygulamayı aynı anda çalıştırmayın.
+english.BothApps=GSB Pulse, if installed on this computer, stays as it is. Do not run both apps at the same time.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopTask}"; GroupDescription: "{cm:TaskGroup}"
 Name: "startup"; Description: "{cm:StartupTask}"; GroupDescription: "{cm:TaskGroup}"; Flags: unchecked
 
 [InstallDelete]
-; The one-file EXE of earlier versions has the same name and is overwritten.
+; Files that a new version no longer has.
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
-Source: "..\build\app\GSB Pulse\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\app\GSB Pulse Hardened\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -76,13 +78,21 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Registry]
 ; Same command as pulse\system\autostart.py writes. The second line removes it on uninstall whoever set it.
-Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "GSBPulse"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: startup
-Root: HKCU; Subkey: "{#RunKey}"; ValueType: none; ValueName: "GSBPulse"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "GSBPulseHardened"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: startup
+Root: HKCU; Subkey: "{#RunKey}"; ValueType: none; ValueName: "GSBPulseHardened"; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:RunApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  Result := MemoDirInfo + NewLine + NewLine;
+  if MemoTasksInfo <> '' then
+    Result := Result + MemoTasksInfo + NewLine + NewLine;
+  Result := Result + CustomMessage('BothApps');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;

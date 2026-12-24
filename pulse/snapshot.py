@@ -29,7 +29,7 @@ def _warp() -> dict[str, Any]:
 def _dns() -> dict[str, Any]:
     return {
         "interface": "Wi-Fi", "mode": "unknown", "servers": [], "preset_id": "dhcp", "custom_dns_on": False,
-        "using_public_dns": False, "is_admin": False, "presets": DNS_PRESETS, "system_gsb_ip": "",
+        "using_public_dns": False, "presets": DNS_PRESETS, "system_gsb_ip": "",
     }
 
 
@@ -105,7 +105,7 @@ def build(
     facts: Facts, *, now: float, busy: bool, busy_message: str, settings: dict[str, Any], accounts: list[dict[str, Any]],
     active_account_id: str | None, history: list[dict[str, Any]], today: list[dict[str, Any]],
     bandwidth: dict[str, Any], pending_kick: dict[str, Any] | None, pause_message: str,
-    legacy_configs: list[dict[str, str]], auto_logout_at: float | None, autopilot: dict[str, Any],
+    notice: str, other_app_running: bool, legacy_configs: list[dict[str, str]], auto_logout_at: float | None, autopilot: dict[str, Any],
 ) -> dict[str, Any]:
     overall = overall_status(facts, busy)
     portal = facts.portal.to_dict()
@@ -133,6 +133,8 @@ def build(
         "yield_message": pause_message,
         "app_version": __version__,
         "quota_history": history,
+        "notice": notice,
+        "other_app_running": other_app_running,
         "legacy_configs": [] if accounts else [dict(item) for item in legacy_configs],
         "auto_logout_at": auto_logout_at,
         "autopilot": autopilot,

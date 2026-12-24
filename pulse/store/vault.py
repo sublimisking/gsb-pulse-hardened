@@ -1,6 +1,6 @@
 """Accounts (DPAPI), config.json, quota_history.json and the legacy config.ini import.
 
-Same directory and file formats as v2, so an existing install keeps its accounts.
+Reads the file formats of the original GSB Pulse too, which pulse/store/takeover.py copies here.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ class Dpapi:
     def protect(self, plaintext: str) -> str:
         if not plaintext:
             return ""
-        blob = self._call("CryptProtectData", plaintext.encode("utf-8"), "GSBPulse")
+        blob = self._call("CryptProtectData", plaintext.encode("utf-8"), "GSBPulseHardened")
         return base64.b64encode(blob).decode("ascii")
 
     def unprotect(self, token: str) -> str:
@@ -106,13 +106,13 @@ def _midnight(now: float) -> int:
     return int(time.mktime((day.tm_year, day.tm_mon, day.tm_mday, 0, 0, 0, 0, 0, -1)))
 
 
-def _valid_config(raw: Any) -> bool:
+def valid_config(raw: Any) -> bool:
     if not isinstance(raw, dict):
         return False
     return isinstance(raw.get("accounts", []), list) and isinstance(raw.get("settings", {}), dict)
 
 
-def _valid_account(a: Any) -> bool:
+def valid_account(a: Any) -> bool:
     return isinstance(a, dict) and all(isinstance(a.get(k), str) for k in ("id", "tc_enc", "pw_enc")) and bool(a["id"])
 
 
@@ -197,16 +197,16 @@ class Vault:
 
     def _load_config(self) -> dict[str, Any]:
         is_new = not any(self.data_dir.glob("config*.json"))  # a damaged or backed-up one is an existing install
-        raw = self._read_json(self.config_path, _valid_config)
+        raw = self._read_json(self.config_path, valid_config)
         if raw is None:
             raw = {"version": FORMAT_VERSION, "settings": {"ui_mode": "simple"} if is_new else {}}
         version = raw.get("version")
         self._needs_backup = not isinstance(version, int) or version < FORMAT_VERSION
         entries = raw.get("accounts", [])
-        accounts = [a for a in entries if _valid_account(a)]
+        accounts = [a for a in entries if valid_account(a)]
         if len(accounts) < len(entries):  # keep the bad ones aside, show the rest
             kept = self._aside(self.data_dir / "accounts.json")
-            self._write_json(kept, [a for a in entries if not _valid_account(a)])
+            self._write_json(kept, [a for a in entries if not valid_account(a)])
             self.notices.append(f"Bozuk hesap kaydı {kept.name} dosyasında saklandı; diğer hesaplar korundu.")
             self._rejected = True
         for account in accounts:
@@ -237,7 +237,7 @@ class Vault:
         for item in raw:
             if not isinstance(item, dict) or _number(item.get("remaining_mb")) is None or _number(item.get("ts")) is None:
                 continue
-            if "owner" in item:  # v2 stored the account holder's name
+            if "owner" in item:  # format 2 has the holder's name instead of the account id
                 migrated = True
                 item = dict(item)
                 owner = str(item.pop("owner") or "")

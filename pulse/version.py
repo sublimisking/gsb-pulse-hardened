@@ -1,3 +1,12 @@
-"""The single version source."""
+"""Name, version and repository: the single source for all of them."""
 
-__version__ = "3.1.1"
+import sys
+
+APP_NAME = "GSB Pulse Hardened"
+__version__ = "3.2.0"
+REPOSITORY = "sublimisking/gsb-pulse-hardened"
+
+
+def windows_name() -> str:
+    build = sys.getwindowsversion().build
+    return f"Windows {11 if build >= 22000 else 10} ({build})"

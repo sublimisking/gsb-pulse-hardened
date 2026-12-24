@@ -9,6 +9,8 @@ from typing import Any, Callable
 from PIL import Image, ImageDraw, ImageFilter
 import pystray
 
+from pulse.version import APP_NAME
+
 
 STATUS_COLORS = {
     "connected": ((16, 185, 129), (6, 78, 59)),          # Emerald
@@ -35,7 +37,7 @@ def render_brand_icon(
     secondary: tuple[int, int, int] = (6, 182, 212),
     tray_mode: bool = False,
 ) -> Image.Image:
-    """Render a 4x supersampled, razor-sharp GSB Pulse squircle icon with Wi-Fi + Pulse mark."""
+    """Render a 4x supersampled, razor-sharp squircle icon with Wi-Fi + Pulse mark."""
     S = max(256, size * 4)
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 
@@ -173,7 +175,7 @@ class TrayController:
 
     def start(self) -> None:
         menu = pystray.Menu(
-            pystray.MenuItem("GSB Pulse'u aç", lambda icon, item: self._on_show(), default=True),
+            pystray.MenuItem(f"{APP_NAME} uygulamasını aç", lambda icon, item: self._on_show(), default=True),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Bağlan", lambda icon, item: self._on_connect()),
             pystray.MenuItem("Oturumu kapat", lambda icon, item: self._on_disconnect()),
@@ -182,9 +184,9 @@ class TrayController:
             pystray.MenuItem("Uygulamadan çık", lambda icon, item: self._on_quit()),
         )
         self._icon = pystray.Icon(
-            "GSBPulse",
+            "GSBPulseHardened",
             make_tray_icon("connecting"),
-            "GSB Pulse: başlatılıyor…",
+            f"{APP_NAME}: başlatılıyor…",
             menu,
         )
         threading.Thread(target=self._icon.run, daemon=True, name="pulse-tray").start()
@@ -197,7 +199,7 @@ class TrayController:
         primary = portal.get("primary")
         warp_on = (snapshot.get("warp") or {}).get("connected", False)
 
-        lines = ["GSB Pulse"]
+        lines = [APP_NAME]
         if status in ("connected", "connected_no_portal"):
             lines.append("Durum: Bağlı" + (" + WARP" if warp_on else ""))
         elif status == "authenticated_limited":

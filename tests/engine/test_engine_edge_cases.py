@@ -5,6 +5,7 @@ import random
 import pytest
 
 from pulse.portal.client import MSG_NOT_ACCEPTED, LoginResult, _NetworkError
+from pulse.version import APP_NAME
 from tests.engine.engine_fakes import LOGIN_PAGE, Time, dorm
 from tests.engine.test_engine_scenarios import TC2
 from tests.fakeportal import OWNER, PASSWORD, TC, FakePortal
@@ -42,7 +43,7 @@ def test_open_session_without_quota_on_a_slow_portal_stays_quiet(home, portal, s
     portal.scenario.packages = [("general", 32768.0, 0.0)]
     home.run(60)
     before = titles(home)
-    assert portal.credential_posts == 1 and sorted(before) == ["GSB Pulse", "Kotanız azaldı"]
+    assert portal.credential_posts == 1 and sorted(before) == [APP_NAME, "Kotanız azaldı"]
     lose_answers(home.engine.portal, share)
     for _ in range(18):
         home.run(600)
@@ -83,7 +84,7 @@ def test_drop_during_overload_with_quota_left_posts_soon(home, portal, how, limi
         assert home.service.connect()["ok"]
     else:
         home.run(300)
-        assert titles(home) == ["GSB Pulse"] * 2  # it really was closed
+        assert titles(home) == [APP_NAME] * 2  # it really was closed
     assert times[0] - start <= limit and portal.sessions == {"this": TC} and portal.credential_posts == 2
 
 
@@ -109,7 +110,7 @@ def test_a_session_that_really_ended_is_opened_again_and_announced(home, portal)
     lose_answers(home.engine.portal, 0.4)
     portal.logout_device("this")
     home.run(HOUR)
-    assert portal.sessions == {"this": TC} and titles(home) == ["GSB Pulse"] * 2 and home.traffic.resets == 2
+    assert portal.sessions == {"this": TC} and titles(home) == [APP_NAME] * 2 and home.traffic.resets == 2
 
 
 # -- answers that prove the password, or at least do not reject it

@@ -1,4 +1,4 @@
-"""Start with Windows: the per-user Run value `GSBPulse`, always minimized."""
+"""Start with Windows: the per-user Run value `GSBPulseHardened`, always minimized."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import winreg
 from typing import Any
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-VALUE_NAME = "GSBPulse"
+VALUE_NAME = "GSBPulseHardened"
 
 
 class Autostart:
@@ -28,7 +28,7 @@ class Autostart:
             return False
 
     def repair(self) -> None:
-        """Rewrite an existing value that differs from ours, e.g. an earlier one without --minimized."""
+        """Rewrite an existing value that differs from ours, e.g. after the app was moved."""
         if not self._installed:
             return
         reg = self._registry

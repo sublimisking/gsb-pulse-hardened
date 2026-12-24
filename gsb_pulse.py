@@ -1,4 +1,4 @@
-"""GSB Pulse. Flags: --minimized, --restore-dns."""
+"""GSB Pulse Hardened. Flags: --minimized, --restore-dns."""
 
 import sys
 

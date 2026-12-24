@@ -10,10 +10,10 @@ _CLIENTS = (
     "{65C35B14-6C1D-4122-AC46-7148CC9D6497}",  # canary
 )
 _MESSAGE = (
-    "GSB Pulse için Microsoft Edge WebView2 Runtime gerekli, ancak bu bilgisayarda bulunamadı.\n"
+    "GSB Pulse Hardened için Microsoft Edge WebView2 Runtime gerekli, ancak bu bilgisayarda bulunamadı.\n"
     "Microsoft'un sitesinden kurup uygulamayı yeniden açın:\n"
     "https://developer.microsoft.com/microsoft-edge/webview2/\n\n"
-    "GSB Pulse needs the Microsoft Edge WebView2 Runtime, which was not found. "
+    "GSB Pulse Hardened needs the Microsoft Edge WebView2 Runtime, which was not found. "
     "Install it from the address above and start the app again."
 )
 
@@ -39,5 +39,5 @@ if getattr(sys, "frozen", False) and "--restore-dns" not in sys.argv and not web
     import ctypes
     import os
 
-    ctypes.windll.user32.MessageBoxW(None, _MESSAGE, "GSB Pulse", 0x10)
+    ctypes.windll.user32.MessageBoxW(None, _MESSAGE, "GSB Pulse Hardened", 0x10)
     os._exit(1)

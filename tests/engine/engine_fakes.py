@@ -81,7 +81,7 @@ class Dns:
         on = bool(self.servers)
         return {
             "interface": "Wi-Fi", "mode": "static" if on else "dhcp", "servers": list(self.servers),
-            "preset_id": "custom" if on else "dhcp", "custom_dns_on": on, "using_public_dns": on, "is_admin": False,
+            "preset_id": "custom" if on else "dhcp", "custom_dns_on": on, "using_public_dns": on,
             "presets": [],
         }
 
@@ -232,6 +232,7 @@ class World:
         self.net = "auto"
         self.probes = Probes(self._internet)
         self.events, self.chains = [], []
+        self.other_app = False
 
         def factory(chain, sleep):
             self.chains.append(chain)
@@ -245,6 +246,7 @@ class World:
             lambda kind, payload: self.events.append((kind, payload)), data_dir=tmp_path / "data",
             protector=Protector(), make_portal=factory, wifi=self.wifi, dns=self.dns, warp=self.warp,
             probes=self.probes, traffic=self.traffic, autostart=self.autostart, resolve=lambda: "10.0.0.1",
+            other_app=lambda: self.other_app,
             benchmark=lambda: {"results": [], "fastest": None, "system_gsb_ip": ""}, **{**virtual, **ports},
         )
         self.engine = self.service._engine

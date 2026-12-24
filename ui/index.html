@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark light" />
-  <title>GSB Pulse</title>
+  <title>GSB Pulse Hardened</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
             <path d="M8.5 27.5h5.8l2.5-5.5 3.2 8.8 3.1-10.5 2.7 7.2h5.7" stroke="var(--accent-brass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <span class="brand-name">GSB Pulse</span>
+        <span class="brand-name">GSB Pulse Hardened</span>
       </div>
 
       <nav class="nav-list" aria-label="Bölümler">
@@ -72,7 +72,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <div class="simple-brand-inline">GSB Pulse</div>
+          <div class="simple-brand-inline">GSB Pulse Hardened</div>
           <h1 id="page-title">Genel bakış</h1>
           <span class="status-pill" id="global-status-pill">Kontrol ediliyor…</span>
         </div>
@@ -91,12 +91,13 @@
         </div>
       </header>
 
-      <section class="import-banner hidden" id="legacy-import-banner">
+      <section class="import-banner hidden" id="message-banner">
         <div>
-          <strong>Bu bilgisayarda eski bir GSB hesabı bulundu</strong>
-          <p id="legacy-import-desc">Tek tıkla buraya alabilirsiniz.</p>
+          <strong id="message-title"></strong>
+          <p id="message-text"></p>
         </div>
-        <button type="button" class="primary-btn" id="btn-import-legacy-banner">Hesabı al</button>
+        <button type="button" class="primary-btn hidden" id="btn-import-legacy-banner">Hesabı al</button>
+        <button type="button" class="secondary-btn hidden" id="btn-dismiss-notice">Tamam</button>
       </section>
 
       <!-- SIMPLE MODE -->
@@ -455,7 +456,6 @@
             <div class="btn-row">
               <button type="button" class="secondary-btn hidden" id="btn-dns-see-quota">DNS'i kapat ve kotayı göster</button>
               <button type="button" class="secondary-btn" id="btn-flush-dns" title="Bir site açılmıyorsa işe yarayabilir">DNS önbelleğini temizle</button>
-              <button type="button" class="secondary-btn hidden" id="btn-relaunch-admin" title="Her DNS değişikliğinde ayrı izin sorulmaz">Yönetici olarak aç</button>
             </div>
             <dl class="facts four">
               <div><dt>Ağ bağdaştırıcısı</dt><dd id="dns-iface">Wi-Fi</dd></div>
@@ -648,12 +648,15 @@
                   <button type="button" class="secondary-btn" id="btn-copy-diag">Özeti kopyala</button>
                 </div>
                 <div class="setting-row">
-                  <span class="row-text"><strong>Geliştiriciye yaz</strong><span>Tarayıcıda GitHub sayfası açılır. Siz göndermeden hiçbir şey gitmez.</span></span>
+                  <span class="row-text"><strong>Geliştiriciye yaz</strong><span>Tarayıcıda GitHub'ın bildirim sayfası açılır. Yalnız uygulama ve Windows sürümü yazılı gelir. Siz göndermeden hiçbir şey yayımlanmaz.</span></span>
                   <button type="button" class="secondary-btn" id="btn-open-feedback">GitHub'da bildir</button>
                 </div>
                 <div class="setting-row">
-                  <span class="row-text"><strong>Güncelleme</strong><span id="update-status-text">Bu özel bir sürüm. Yeni sürümler elle kurulur, uygulama internette aramaz.</span></span>
-                  <button type="button" class="secondary-btn" id="btn-check-updates">Sürümü göster</button>
+                  <span class="row-text"><strong>Güncelleme</strong><span id="update-status-text">Yeni sürüm var mı diye GitHub'a yalnız siz basınca bakılır. Hiçbir şey indirilmez.</span></span>
+                  <span class="btn-row">
+                    <button type="button" class="primary-btn hidden" id="btn-open-release">İndirme sayfasını aç</button>
+                    <button type="button" class="secondary-btn" id="btn-check-updates">Güncellemeye bak</button>
+                  </span>
                 </div>
               </div>
             </article>

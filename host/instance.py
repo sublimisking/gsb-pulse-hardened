@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import ctypes
 import threading
-import time
 from collections.abc import Callable
 from ctypes import wintypes
 
-NAME = "GSBPulse_SingleInstance_Mutex_v1"  # same mutex as earlier versions, so old and new never run together
+NAME = "GSBPulseHardened_SingleInstance_Mutex_v1"
 
 _ALREADY_EXISTS = 183
 _EVENT_MODIFY_STATE = 0x0002
 _INFINITE = 0xFFFFFFFF
 _ASFW_ANY = 0xFFFFFFFF
-# Interactive users may set the event, also from a normal process when this one is elevated.
+# Interactive users may set the event, also from a normal process when this one was started as administrator.
 _SHOW_SDDL = "D:(A;;GA;;;OW)(A;;GA;;;SY)(A;;0x100002;;;IU)S:(ML;;NW;;;ME)"
 
 _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -49,24 +48,18 @@ def _create_show_event(name: str) -> int | None:
 
 
 class SingleInstance:
-    def __init__(self, name: str = NAME, handover_wait: float = 20.0) -> None:
+    def __init__(self, name: str = NAME) -> None:
         self._mutex_name = f"Global\\{name}"
         self._show_name = f"Local\\{name}_Show"
-        self._handover_name = f"Local\\{name}_Handover"
-        self._handover_wait = handover_wait
         self._mutex: int | None = None
         self._show: int | None = None
-        self._handover: int | None = None
         self._stopped = False
 
     def acquire(self) -> bool:
         """False if another instance runs; it has then been asked to show itself."""
-        deadline = time.monotonic() + self._handover_wait
-        while not self._try_acquire():
-            if not self._handover_announced() or time.monotonic() > deadline:
-                self._signal_show()
-                return False
-            time.sleep(0.2)
+        if not self._try_acquire():
+            self._signal_show()
+            return False
         self._show = _create_show_event(self._show_name)
         return True
 
@@ -78,13 +71,7 @@ class SingleInstance:
             return True
         if handle:
             _kernel32.CloseHandle(handle)
-        return False  # a null handle means an elevated copy owns it
-
-    def _handover_announced(self) -> bool:
-        handle = _kernel32.OpenEventW(_EVENT_MODIFY_STATE, False, self._handover_name)
-        if handle:
-            _kernel32.CloseHandle(handle)
-        return bool(handle)
+        return False  # a null handle means a copy started as administrator owns it
 
     def _signal_show(self) -> None:
         handle = _kernel32.OpenEventW(_EVENT_MODIFY_STATE, False, self._show_name)
@@ -101,20 +88,10 @@ class SingleInstance:
         while _kernel32.WaitForSingleObject(self._show, _INFINITE) == 0 and not self._stopped:
             on_show()
 
-    def announce_handover(self) -> None:
-        """The next start waits until this process is gone instead of asking it to show itself."""
-        self._handover = _kernel32.CreateEventW(None, True, False, self._handover_name)
-
-    def cancel_handover(self) -> None:
-        if self._handover:
-            _kernel32.CloseHandle(self._handover)
-            self._handover = None
-
     def release(self) -> None:
         self._stopped = True
         if self._show:
             _kernel32.SetEvent(self._show)  # wakes the listener; Windows closes the handle at exit
-        self.cancel_handover()
         if self._mutex:
             _kernel32.CloseHandle(self._mutex)
             self._mutex = None

@@ -1,9 +1,11 @@
+import re
 import runpy
 from pathlib import Path
 
 from host.instance import NAME
 from pulse.service import DNS_STATE_FILE
-from pulse.system import autostart, paths
+from pulse.system import autostart, original, paths
+from pulse.version import APP_NAME, REPOSITORY
 
 PACKAGING = Path(__file__).resolve().parents[2] / "packaging"
 
@@ -16,6 +18,17 @@ def test_installer_uses_the_names_in_the_code():
     assert f'ValueName: "{autostart.VALUE_NAME}"' in script
     assert autostart.RUN_KEY in script
     assert '"""{app}\\{#MyAppExeName}"" --minimized"' in script
+
+
+def test_own_identity_everywhere():
+    """Nothing the original GSB Pulse owns may be named here, or one app would replace or remove the other."""
+    script = (PACKAGING / "gsb_pulse.iss").read_text(encoding="utf-8-sig")
+    assert f'#define MyAppName "{APP_NAME}"' in script and f"https://github.com/{REPOSITORY}" in script
+    assert re.search(r"^AppId=\{\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}$", script, re.M)
+    assert rf"DefaultDirName={{localappdata}}\Programs\{APP_NAME}" in script
+    names = (NAME, autostart.VALUE_NAME, paths.APP_DIR_NAME)
+    assert all(name.startswith("GSBPulseHardened") for name in names)
+    assert original.MUTEX not in script and '"GSBPulse"' not in script and "GSBPULSE2026" not in script
 
 
 class _Registry:
@@ -51,5 +64,5 @@ def test_webview2_check():
 
 def test_portable_exe_is_built_from_the_same_analysis_and_hashed():
     spec = (PACKAGING / "gsb_pulse.spec").read_text(encoding="utf-8")
-    assert 'executable("GSB-Pulse-Tasinabilir", a.binaries, a.datas)' in spec and spec.count("Analysis(") == 1
-    assert "GSB-Pulse-Tasinabilir.exe" in (PACKAGING / "build.ps1").read_text(encoding="utf-8-sig")
+    assert 'executable("GSB-Pulse-Hardened-Tasinabilir", a.binaries, a.datas)' in spec and spec.count("Analysis(") == 1
+    assert "GSB-Pulse-Hardened-Tasinabilir.exe" in (PACKAGING / "build.ps1").read_text(encoding="utf-8-sig")

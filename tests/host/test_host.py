@@ -5,14 +5,13 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import logging
-import os
 import re
-import sys
 import threading
 import time
 import types
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qs
 
 import pytest
 from host_fakes import SNAPSHOT, FakeService
@@ -76,7 +75,7 @@ def test_pywebview_resolves_exact_names_only(service):
 def test_every_method_the_page_calls_exists():
     script = "".join(file.read_text(encoding="utf-8") for file in UI.glob("*.js"))
     called = set(re.findall(r"api\(\)\.(\w+)", script))
-    host_functions = {"request_admin_relaunch", "open_portal_browser", "open_feedback_page", "show_log_file"}
+    host_functions = {"open_portal_browser", "open_feedback_page", "open_release_page", "show_log_file"}
     assert called and called <= set(SERVICE_METHODS) | host_functions
     assert "open_release_url" not in script
 
@@ -144,17 +143,6 @@ def test_null_mutex_handle_means_already_running(name, monkeypatch):
     assert not SingleInstance(name).acquire()
 
 
-def test_relaunched_copy_waits_for_the_old_one(name):
-    old, new = SingleInstance(name), SingleInstance(name)
-    shown = threading.Event()
-    assert old.acquire()
-    old.listen(shown.set)
-    old.announce_handover()
-    threading.Timer(0.5, old.release).start()
-    assert new.acquire()
-    new.release()
-
-
 # ── Tray ────────────────────────────────────────────────────────────────────
 
 
@@ -168,7 +156,7 @@ def test_tray_tooltip_and_colour(status, line):
     tray = TrayController(*[lambda: None] * 5)
     tray._icon = SimpleNamespace(title="", icon=None)
     tray.update({**SNAPSHOT, "overall_status": status, "warp": {"connected": True}})
-    assert tray._icon.title == f"GSB Pulse\n{line}\nKota: 20,0 GB kaldı, toplam 32,0 GB"
+    assert tray._icon.title == f"GSB Pulse Hardened\n{line}\nKota: 20,0 GB kaldı, toplam 32,0 GB"
     assert status in STATUS_COLORS and tray._icon.icon is not None
 
 
@@ -194,24 +182,13 @@ class FakeWindow:
         self.closed.set()
 
 
-class FakeInstance:
-    def __init__(self):
-        self.log = []
-
-    def announce_handover(self):
-        self.log.append("announce")
-
-    def cancel_handover(self):
-        self.log.append("cancel")
-
-
 @pytest.fixture
 def make_host(monkeypatch, tmp_path):
     monkeypatch.setattr(app, "MainWindow", FakeWindow)
     hosts = []
 
     def make(**options):
-        host = app.Host(FakeService, FakeInstance(), data_dir=tmp_path, **options)
+        host = app.Host(FakeService, SimpleNamespace(), data_dir=tmp_path, **options)
         host.notes = []
         host.tray.notify = lambda *note: host.notes.append(note)
         hosts.append(host)
@@ -227,41 +204,6 @@ def wait_for(condition):
     while not condition() and time.monotonic() < deadline:
         time.sleep(0.01)
     assert condition()
-
-
-def test_relaunch_declined_keeps_running(make_host):
-    host = make_host(is_admin=lambda: False, run_elevated=lambda *_: False)
-    assert host.request_admin_relaunch()["ok"] is False
-    assert host._instance.log == ["announce", "cancel"] and not host._quitting
-
-
-def test_relaunch_starts_an_independent_one_file_instance(make_host, monkeypatch):
-    """PyInstaller one-file: the environment is reset before the new process is started."""
-    monkeypatch.setenv("PYINSTALLER_RESET_ENVIRONMENT", "0")
-    monkeypatch.setattr(sys, "frozen", True, raising=False)
-    started = []
-
-    def run_elevated(program, parameters):
-        started.append((program, parameters, os.environ["PYINSTALLER_RESET_ENVIRONMENT"]))
-        return True
-
-    host = make_host(is_admin=lambda: False, run_elevated=run_elevated)
-    assert host.request_admin_relaunch()["ok"] is True
-    assert started == [(sys.executable, "", "1")]
-    assert host.window.closed.wait(5)
-
-
-def test_relaunch_accepted_quits_cleanly(make_host):
-    host = make_host(is_admin=lambda: False, run_elevated=lambda *_: True)
-    assert host.request_admin_relaunch()["ok"] is True
-    assert host.window.closed.wait(5) and host._quitting
-    assert host._instance.log == ["announce"]
-
-
-def test_relaunch_when_already_elevated_does_not_exit(make_host):
-    host = make_host(is_admin=lambda: True, run_elevated=lambda *_: pytest.fail("must not elevate"))
-    assert host.request_admin_relaunch()["ok"] is True
-    assert host._instance.log == []
 
 
 def test_close_decision(make_host):
@@ -323,8 +265,14 @@ def test_links_open_only_fixed_addresses(make_host):
     host.window.functions["open_portal_browser"]()
     host.window.functions["open_feedback_page"]()
     assert opened[0] == "https://wifi.gsb.gov.tr"
-    assert opened[1].startswith("https://github.com/UruxUs/gsb-pulse/issues/new?title=%5BMasa%C3%BCst%C3%BC%20v3.1.1%5D")
-    assert "test%20%26%20deneme" in opened[1]
+    address, query = opened[1].split("?")
+    assert address == "https://github.com/sublimisking/gsb-pulse-hardened/issues/new"
+    fields = parse_qs(query)
+    assert set(fields) == {"template", "surum"} and re.fullmatch(r"3\.2\.0, Windows 1[01] \(\d+\)", fields["surum"][0])
+    assert "id: surum" in (UI.parent / ".github/ISSUE_TEMPLATE" / fields["template"][0]).read_text(encoding="utf-8")
+    host.window.functions["open_release_page"]()
+    assert opened[2] == "https://github.com/sublimisking/gsb-pulse-hardened/releases/latest"
+    assert not host.service.calls  # nothing about the user is read for either page
 
 
 def test_log_file_is_selected_in_explorer(make_host):
@@ -383,5 +331,5 @@ def test_n05_f010_crash_reaches_the_log_before_it_closes(make_host, tmp_path, wh
 
 def test_s10_import_toast_names_the_plaintext_file_left_behind():
     script = (UI / "app.js").read_text(encoding="utf-8")
-    body = script[script.index("async function doImportLegacy"):script.index("btn-import-legacy")]
+    body = script[script.index("async function doImportLegacy"):].split("btn-import-legacy")[0]
     assert "source_path" in body and "silinmedi" in body

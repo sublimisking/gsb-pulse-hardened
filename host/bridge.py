@@ -49,6 +49,7 @@ SERVICE_METHODS: dict[str, tuple[tuple[tuple[type, ...], Any], ...]] = {
     "set_auto_logout": (((int,), _REQUIRED),),
     "cancel_auto_logout": (),
     "check_updates": (),
+    "dismiss_notice": (),
     "get_sanitized_diagnostics": (),
     "add_account": (_TEXT, _TEXT, _TEXT, _default(True)),
     "update_account": (_TEXT, _default(""), _default(""), _default("")),

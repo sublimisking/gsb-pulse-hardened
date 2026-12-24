@@ -19,7 +19,7 @@ class GuardViolation(BaseException):
 
 
 _violations: list[str] = []
-_REAL_DATA_DIR = os.path.normcase(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "GSBPulse"))
+_REAL_DATA_DIR = os.path.normcase(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "GSBPulse"))  # also a prefix of ours
 
 _BLOCKED_EVENTS = {
     "subprocess.Popen", "_winapi.CreateProcess", "os.system", "os.startfile", "os.startfile/2",
@@ -110,7 +110,8 @@ def guard(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(profile))
     _violations.clear()
     yield SimpleNamespace(
-        Violation=GuardViolation, seen=_violations, data_dir=appdata / "GSBPulse", real_data_dir=_REAL_DATA_DIR
+        Violation=GuardViolation, seen=_violations, data_dir=appdata / "GSBPulseHardened",
+        original_data_dir=appdata / "GSBPulse", real_data_dir=_REAL_DATA_DIR,
     )
     if _violations:
         blocked = ", ".join(_violations)

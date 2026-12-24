@@ -1,1 +1,1 @@
-"""UI-independent core of GSB Pulse."""
+"""UI-independent core of GSB Pulse Hardened."""

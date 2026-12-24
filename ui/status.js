@@ -15,7 +15,7 @@
   const REASONS = {
     other_device: {
       ...OTHER_DEVICE,
-      text: `${OTHER_DEVICE.text} Bu sık oluyorsa diğer cihazdaki eski bir GSB Pulse sormadan geçiyor olabilir.`,
+      text: `${OTHER_DEVICE.text} Bu sık oluyorsa diğer cihazda da otomatik bağlanma açık olabilir.`,
     },
     logout: {
       title: "Oturum kapalı",
@@ -38,6 +38,11 @@
       button: "Şifreyi kontrol et", action: "editAccount", alt: "Şifre doğru, yeniden dene",
     },
     credentials_unreadable: UNREADABLE,
+    other_app: {
+      title: "Otomatik bağlanma bekliyor",
+      text: "Diğer GSB Pulse uygulaması da açık. Ondan çıkınca otomatik bağlanma kendiliğinden devam eder.",
+      button: "Bağlan", action: "connect",
+    },
   };
 
   // Keys: `status` of a connect that the user started and that failed
