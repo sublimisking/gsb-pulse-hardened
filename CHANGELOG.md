@@ -2,6 +2,13 @@
 
 Versions before 3.0.0 belong to [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse).
 
+## 3.2.1 (2026-12-24)
+
+- The portal's mandatory survey page is recognised and explained. The app never fills it in: one button opens the
+  page in the browser, and automatic login waits without sending the password and goes on when the survey is done.
+- A survey after a login does not count as a refused password.
+- Recognition is untested against a real survey. The hints come from UruxUs/gsb-pulse, see docs/PORTAL.md.
+
 ## 3.2.0 (2026-12-24)
 
 - Own identity: GSB Pulse Hardened has its own name, installer, folders and autostart entry and is installed

@@ -18,6 +18,7 @@ class State(StrEnum):
     YIELDED = "yielded"
     REJECTED = "rejected"
     COOLDOWN = "cooldown"
+    SURVEY = "survey"
 
 
 class Event(StrEnum):
@@ -29,6 +30,8 @@ class Event(StrEnum):
     FAILED = "failed"
     WIFI_REJOINED = "wifi_rejoined"
     ACCOUNT_CHANGED = "account_changed"
+    SURVEY = "survey"  # the portal wants a survey first
+    SURVEY_DONE = "survey_done"  # the login form or an open session was seen
 
 
 _S = State
@@ -37,12 +40,14 @@ TRANSITIONS: dict[Event, dict[State, State]] = {
     Event.USER_CONNECT: dict.fromkeys(State, _S.ACTIVE),
     Event.LOGGED_IN: dict.fromkeys(State, _S.ACTIVE),
     # A rejected password stays rejected: a Wi-Fi rejoin must not post it again.
-    Event.LOGOUT: dict.fromkeys((_S.ACTIVE, _S.YIELDED, _S.COOLDOWN, _S.PAUSED_LOGOUT), _S.PAUSED_LOGOUT),
+    Event.LOGOUT: dict.fromkeys((_S.ACTIVE, _S.YIELDED, _S.COOLDOWN, _S.PAUSED_LOGOUT, _S.SURVEY), _S.PAUSED_LOGOUT),
     Event.OTHER_DEVICE: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN), _S.YIELDED),
     Event.PASSWORD_REJECTED: dict.fromkeys(State, _S.REJECTED),
     Event.FAILED: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN), _S.COOLDOWN),
     Event.WIFI_REJOINED: dict.fromkeys((_S.PAUSED_LOGOUT, _S.YIELDED), _S.ACTIVE),
-    Event.ACCOUNT_CHANGED: {_S.REJECTED: _S.ACTIVE},
+    Event.ACCOUNT_CHANGED: dict.fromkeys((_S.REJECTED, _S.SURVEY), _S.ACTIVE),
+    Event.SURVEY: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN, _S.SURVEY), _S.SURVEY),
+    Event.SURVEY_DONE: {_S.SURVEY: _S.ACTIVE},
 }
 
 COOLDOWN_SECONDS = {
@@ -60,6 +65,12 @@ POST_WAITS = {  # after a password POST without success
     "many_posts": 1800.0,
     "many_posts_recent": 600.0,  # the password still worked within the last day
 }
+SURVEY_WAITS = {  # before the password is sent again after a survey answered it
+    "survey_1": 600.0,  # void once the status page shows the survey too: then its end can be seen there
+    "survey_2": 1800.0,
+    "survey_3": 7200.0,
+}
+SURVEY_REASON = "survey_required"
 DEFAULT_COOLDOWN = 30.0
 
 
@@ -76,11 +87,17 @@ class Intent:
 
 
 def transition(intent: Intent, event: Event, now: float, *, reason: str = "", message: str = "") -> Intent:
-    """`reason`: what decides the cooldown length, or why it was rejected. A running cooldown is never shortened."""
+    """`reason`: what decides the cooldown length, or why it was rejected. A running cooldown is never shortened.
+
+    For SURVEY: one of `SURVEY_WAITS` after a password POST, "" if a page showed it before one.
+    For SURVEY_DONE: "open" if a session was seen.
+    """
     if event is Event.ACCOUNT_CHANGED:
-        if intent.reason in POST_WAITS:
+        if intent.reason in POST_WAITS or intent.reason in SURVEY_WAITS:
             return Intent()
         intent = replace(intent, waiting=None)
+    if event is Event.SURVEY or event is Event.SURVEY_DONE:
+        return _survey(intent, event, now, reason, message)
     if event is Event.WIFI_REJOINED and intent.waiting and not intent.waiting.allows(now):
         return intent.waiting
     target = TRANSITIONS[event].get(intent.state)
@@ -95,10 +112,32 @@ def transition(intent: Intent, event: Event, now: float, *, reason: str = "", me
     return Intent(target, message=message, reason=reason, waiting=waiting)
 
 
+def _survey(intent: Intent, event: Event, now: float, reason: str, message: str) -> Intent:
+    """A wait that was running goes on behind the survey and holds the login back after it."""
+    wait = intent if intent.state is State.COOLDOWN else intent.waiting
+    if event is Event.SURVEY_DONE and reason == "open" and wait and wait.reason in SURVEY_WAITS:
+        wait = None
+        if intent.state is State.COOLDOWN:
+            return Intent()
+    target = TRANSITIONS[event].get(intent.state)
+    if target is None:
+        return intent
+    if event is Event.SURVEY_DONE:
+        return wait if wait and not wait.allows(now) else Intent(target)
+    if reason:
+        gate = Intent(State.COOLDOWN, now + SURVEY_WAITS[reason], message, reason)
+        wait = wait if wait and wait.until > gate.until else gate
+    elif wait and wait.reason == "survey_1":
+        wait = None
+    return Intent(target, message=message, reason=SURVEY_REASON, waiting=wait)
+
+
 def pause_reason(intent: Intent) -> str:
     """`autopilot.reason` for the UI."""
     if intent.state is State.REJECTED:
         return intent.reason
+    if intent.state is State.SURVEY or (intent.state is State.COOLDOWN and intent.reason in SURVEY_WAITS):
+        return SURVEY_REASON
     if intent.state is State.COOLDOWN:
         return "not_accepted_waiting" if intent.reason in POST_WAITS else ""
     return {State.YIELDED: "other_device", State.PAUSED_LOGOUT: "logout"}.get(intent.state, "")
@@ -121,6 +160,8 @@ def autopilot_action(settings: dict[str, Any], facts: Facts) -> str | None:
     """What the network situation calls for: "login", "probe" (look behind WARP), "wifi" or nothing."""
     portal = facts.portal
     if not settings["auto_pilot"] or facts.internet["online"] or portal.authenticated:
+        return None
+    if portal.survey:
         return None
     kind = network_kind(facts.wifi, settings["target_ssid"])
     if portal.login_page:  # only ever set for a page received over verified TLS from the portal

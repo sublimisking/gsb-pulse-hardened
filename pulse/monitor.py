@@ -10,8 +10,8 @@ import time
 from typing import Any
 
 from pulse import snapshot
-from pulse.intent import Event, Intent, State, pause_reason, transition
-from pulse.portal.client import TICKET_SECONDS, KickTicket
+from pulse.intent import SURVEY_REASON, Event, Intent, State, pause_reason, transition
+from pulse.portal.client import MSG_SURVEY, TICKET_SECONDS, KickTicket
 from pulse.portal.parsing import PortalStatus, fold
 from pulse.snapshot import Facts
 from pulse.store.log import AppLog
@@ -23,6 +23,8 @@ from pulse.worker import Worker
 HEARTBEAT_LIMIT = 180.0
 CHECK_LIMIT = 90.0  # a check takes 30 s at worst
 CACHE_SECONDS = 240
+SURVEY_CHECK_SECONDS = 60.0  # between status reads while the portal wants a survey
+SURVEY_TITLE = "Yurt sizden bir anket istiyor"
 OTHER_APP = (
     "Diğer GSB Pulse uygulaması da açık. İkisi aynı oturum için yarışmasın diye otomatik bağlanma bekliyor. "
     "Bu uygulamayı kullanmak için diğerinden çıkın."
@@ -74,6 +76,8 @@ class Monitor(Worker):
         self._open_while_offline = False  # it was seen open although the internet did not work
         self._portal_misses = 0  # status reads in a row without a usable page, while not online
         self._posts = self._failed_runs = 0  # unattended password POSTs and posting runs since the last success
+        self._survey_known = False  # the user has been told; until a session is seen open
+        self._survey_rounds = 0  # unattended logins that ended at a survey after a password POST, since then
         self._portal_at = float("-inf")
         self._next_check = now
         self._checking = self._fresh = False
@@ -191,7 +195,10 @@ class Monitor(Worker):
         settings = self.vault.settings()
         active = self.vault.active_account_id()
         account = session_account or active
-        paused = settings["auto_pilot"] and not facts.portal.authenticated
+        paused = settings["auto_pilot"]
+        if pause_reason(intent) == SURVEY_REASON:  # also without Auto-Pilot; while online only if the page is seen
+            paused = facts.portal.survey or not facts.internet["online"]
+        paused = paused and not facts.portal.authenticated
         beat_age = self._mono() - self._heartbeat()
         pause_message = intent.message if paused and not intent.allows(self._mono()) else ""
         reason = pause_reason(intent) if pause_message else ""
@@ -244,13 +251,17 @@ class Monitor(Worker):
         dns = {**self.dns.status(), "system_gsb_ip": self._resolve_portal()}
         if portal is None:
             poll = self.vault.settings()["quota_poll_sec"]
+            survey = pause_reason(self._intent) == SURVEY_REASON
+            now_online = internet["online"] and not self.facts.internet["online"]
             portal = (
-                not internet["online"] or self._mono() - self._portal_at >= poll or self._wifi_key(wifi, seen) != seen
+                (now_online if survey else not internet["online"])
+                or self._mono() - self._portal_at >= (SURVEY_CHECK_SECONDS if survey else poll)
+                or self._wifi_key(wifi, seen) != seen
             )
         if stale():
             return False
         status = self._read_portal() if portal else None
-        interval = self._interval()
+        interval, new_survey = self._interval(), False
         with self._lock:
             if stale() or sequence < self._applied:
                 return False
@@ -260,6 +271,7 @@ class Monitor(Worker):
             if status:
                 self.update(portal=status)
                 self._portal_at = now
+                new_survey = self._watch_survey(status)
             if internet["online"]:
                 self._open_while_offline, self._portal_misses = False, 0
             self._watch_wifi(wifi, internet)
@@ -267,7 +279,28 @@ class Monitor(Worker):
             self._check_limit = HEARTBEAT_LIMIT + interval
         if status:
             self._remember(status)
+        if new_survey:
+            self._tell_survey()
         return True
+
+    def _watch_survey(self, status: PortalStatus) -> bool:
+        """Follow the survey on the status page. True if the user has to be told about it."""
+        with self._lock:
+            if status.survey:
+                self._move(Event.SURVEY, message=MSG_SURVEY)
+                if self._intent.state is not State.SURVEY or self._survey_known:
+                    return False
+                self._survey_known = True
+                return True
+            if status.authenticated:
+                self._survey_known, self._survey_rounds = False, 0
+            if status.authenticated or status.login_page:
+                self._move(Event.SURVEY_DONE, reason="open" if status.authenticated else "")
+            return False
+
+    def _tell_survey(self) -> None:
+        self.log.add("warn", MSG_SURVEY)
+        self.notify("warn", SURVEY_TITLE, MSG_SURVEY)
 
     @staticmethod
     def _wifi_key(wifi: dict[str, Any], before: tuple[bool, str] | None) -> tuple[bool, str] | None:
@@ -315,7 +348,8 @@ class Monitor(Worker):
 
     def _remember(self, status: PortalStatus) -> None:
         online = self.facts.internet["online"]
-        self._portal_misses = 0 if online or status.authenticated or status.login_page else self._portal_misses + 1
+        usable = status.authenticated or status.login_page or status.survey
+        self._portal_misses = 0 if online or usable else self._portal_misses + 1
         if not status.authenticated:
             if status.login_page:
                 self._session_account = self._open_owner = None

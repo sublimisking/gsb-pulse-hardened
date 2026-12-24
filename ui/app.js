@@ -1015,7 +1015,7 @@
     } else {
       if (res.status !== "no_account") setFailure(res.status);
       const title = window.pulseStatus.failureTitle(res.status);
-      showToast((res.status !== "error" && title) || res.message || title, res.status === "other_device_connected" ? "warn" : "error");
+      showToast((res.status !== "error" && title) || res.message || title, ["other_device_connected", "survey_required"].includes(res.status) ? "warn" : "error");
     }
   }
   async function refreshQuota() {
@@ -1024,6 +1024,10 @@
     const snap = await api().refresh_now();
     renderState(snap);
     const fresh = snap?.portal?.authenticated;
+    if (!fresh && snap?.autopilot?.reason === "survey_required") {
+      showToast(window.pulseStatus.failureTitle("survey_required"), "warn");
+      return;
+    }
     showToast(fresh ? "Kota güncellendi." : "Giriş sayfası yanıt vermedi, kota güncellenemedi.", fresh ? "success" : "info");
   }
   async function connectNow() {

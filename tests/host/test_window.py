@@ -161,6 +161,9 @@ def every_state_says_what_to_do(page):
         (paused("not_accepted_waiting"), "Giriş sayfası yoğun görünüyor", "Şimdi dene"),
         (paused("not_accepted_stopped"), "Giriş birkaç denemede onaylanmadı", "Şifreyi kontrol et"),
         (paused("credentials_unreadable"), "Kayıtlı bilgiler okunamıyor", "Bilgileri yeniden yaz"),
+        (paused("survey_required"), "Yurt sizden bir anket istiyor", "Anketi tarayıcıda aç"),
+        ({**paused("survey_required"), "overall_status": "connected_no_portal"},
+         "Yurt sizden bir anket istiyor", "Anketi tarayıcıda aç"),
         (paused("something_new"), "Giriş yapmanız gerekiyor", "Bağlan"),
     ]
     for changes, title, button in cases:
@@ -194,6 +197,18 @@ def the_button_does_what_it_says(page):
     assert page.service.calls[-1] == ("connect", None)
     press("not_accepted_stopped", "#btn-hero-alt")
     page.wait_toast("İnternete bağlandınız.")
+    calls = len(page.service.calls)
+    opened = []
+    page.host._open_url = opened.append
+    for prefix in ("hero", "simple"):
+        press("survey_required", f"#btn-{prefix}-connect")
+    deadline = time.monotonic() + 10
+    while len(opened) < 2 and time.monotonic() < deadline:
+        time.sleep(0.03)
+    assert opened == ["https://wifi.gsb.gov.tr"] * 2 and len(page.service.calls) == calls
+    press("survey_required", "#btn-simple-alt")
+    page.wait_toast("İnternete bağlandınız.")
+    assert page.service.calls[-1] == ("connect", None)
     calls = len(page.service.calls)
     for reason in ("password_rejected", "not_accepted_stopped", "credentials_unreadable"):
         press(reason)
@@ -254,6 +269,12 @@ def cards_only_say_what_is_known(page):
     other = _describe(page, {**login, "autopilot": {"reason": "other_device"}})
     assert "olabilir" in other["title"] and "otomatik bağlanma açık olabilir" in other["text"]
 
+    survey = {**login, "autopilot": {"reason": "survey_required"}}
+    assert "kendiliğinden bağlanır" in _describe(page, survey)["text"]
+    manual = _describe(page, {**survey, "settings": {**SNAPSHOT["settings"], "auto_pilot": False}})
+    assert manual["title"] == "Yurt sizden bir anket istiyor" and manual["text"].endswith("sonra yeniden deneyin.")
+    assert _describe(page, login, "survey_required")["title"] == "Giriş yapmanız gerekiyor"  # over by now
+
     denied = {"state": "location_denied", "connected": True, "ssid": ""}
     for status in ("offline", "online_non_gsb"):
         for failure in ("", "wifi_failed"):
@@ -285,6 +306,11 @@ def a_manual_refresh_forgets_the_last_failure(page):
     page.wait("document.querySelector('#hero-btn-label').textContent", "Bu bilgisayara geç")
     page.click("#btn-refresh")
     page.wait("document.querySelector('#hero-btn-label').textContent", "Bağlan")
+    page.service.push(overall_status="connected_no_portal")
+    page.wait("document.querySelector('#hero-btn-label').textContent", "Kotayı yenile")
+    page.service.data["autopilot"] = {"alive": True, "reason": "survey_required"}
+    page.click("#btn-hero-connect")
+    page.wait_toast("Yurt sizden bir anket istiyor")
     page.service.answers.clear()
     page.clear_toasts()
     page.service.push(**SNAPSHOT)
@@ -318,6 +344,11 @@ def nothing_is_cut_off_or_too_small(page):
         for view in views:
             page.click(f".nav-btn[data-view='{view}']")
             assert page.value(LAYOUT_FAULTS) == [], (mode, view)
+        page.click(".nav-btn[data-view='dashboard']")
+        page.service.push(overall_status="portal_login_needed", portal=OFFLINE_PORTAL, autopilot={"reason": "survey_required"})
+        page.wait(CARD, ["Yurt sizden bir anket istiyor | Anketi tarayıcıda aç"] * 2)
+        assert page.value(LAYOUT_FAULTS) == [], (mode, "survey")
+        page.service.push(**SNAPSHOT)
     page.click(".nav-btn[data-view='dashboard']")
     page.on_gui(lambda: resize(1100, 740))
 

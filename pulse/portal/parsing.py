@@ -7,6 +7,7 @@ import html as stdhtml
 import re
 from typing import Any
 import unicodedata
+from urllib.parse import urlsplit
 
 from lxml import html as lxml_html
 
@@ -42,6 +43,13 @@ WRONG_PASSWORD_MARKERS = (
     "kimlik dogrulama basarisiz",
     "login_error",
 )
+# The word alone is not enough: announcements mention surveys too.
+SURVEY_MARKERS = ("anket", "survey")
+_SURVEY_WORD_RE = re.compile(r"\b(?:anket|survey)")
+_SURVEY_REQUEST_RE = re.compile(
+    r"zorunlu anket|\banket\w* (?:doldur|tamamla|cevapla|yanitla|katil)(?!an|yan|du|di|mis|mus)"
+)
+_SURVEY_BUTTON_RE = re.compile(r"gonder|kaydet|oyla|tamamla|basla|katil|doldur|cevapla|yanitla|submit|start")
 KICK_BUTTON_LABELS = ("sonlandir", "durdur", "end session", "terminate", "disconnect")
 LOGOUT_BUTTON_LABELS = ("end session", "oturumu sonlandir", "cikis", "logout")
 LOGOUT_BUTTON_FALLBACK_ID = "servisUpdateForm:j_idt127"
@@ -93,6 +101,7 @@ class PortalStatus:
     reachable: bool
     authenticated: bool
     login_page: bool = False  # the login form was seen; not part of to_dict()
+    survey: bool = False  # a survey stands in the way; not part of to_dict() either
     owner_name: str = field(default="", repr=False)
     session_time_text: str = ""
     session_seconds: int = 0
@@ -203,6 +212,34 @@ def has_wrong_password_text(page_html: str) -> bool:
     return any(m in text for m in WRONG_PASSWORD_MARKERS)
 
 
+def _is_survey(page_html: str, url: str) -> bool:
+    """For a page that is neither the login form nor logged in. Device limit and captcha come first."""
+    if has_captcha(page_html) or is_limit_page(page_html, url):
+        return False
+    if any(m in urlsplit(url).path.lower() for m in SURVEY_MARKERS):
+        return True
+    try:
+        doc = _parse_doc(_HIDDEN_PARTS_RE.sub(" ", page_html))
+    except Exception:
+        return False
+    text = fold(" ".join(doc.itertext()))
+    if not _SURVEY_WORD_RE.search(text):
+        return False
+    for form in doc.xpath("//form"):
+        if "locale" in f"{form.get('action')} {form.get('id')}".lower():
+            continue
+        if form.xpath(".//textarea | .//select | .//input[@type='radio' or @type='checkbox']"):
+            return True
+        buttons = form.xpath(".//button | .//input[@type='submit' or @type='button'] | .//a[@onclick]")
+        if buttons and _SURVEY_REQUEST_RE.search(text):
+            return True
+        labels = fold(" ".join(f"{b.text_content()} {b.get('value') or ''}" for b in buttons))
+        own_text = fold(" ".join(form.itertext()))
+        if _SURVEY_BUTTON_RE.search(labels) and _SURVEY_WORD_RE.search(f"{own_text} {labels}"):
+            return True
+    return False
+
+
 def parse_number(raw: str) -> float | None:
     """MB value; a GB suffix in the value multiplies by 1024."""
     text = re.sub(r"\s", "", clean_text(raw))
@@ -273,7 +310,7 @@ def _package(raw: dict[str, Any]) -> QuotaPackage | None:
     )
 
 
-def parse_index_page(page_html: str) -> PortalStatus:
+def parse_index_page(page_html: str, url: str = "") -> PortalStatus:
     """Status of any portal page; authenticated only for the logged-in main page."""
     if not page_html or not page_html.strip():
         return PortalStatus(reachable=True, authenticated=False)
@@ -286,7 +323,7 @@ def parse_index_page(page_html: str) -> PortalStatus:
             reachable=True, authenticated=False, error=f"HTML ayrıştırma hatası: {type(exc).__name__}"
         )
     if not doc.xpath('//*[@id="mainPanel:kota" or @id="servisUpdateForm"]'):
-        return PortalStatus(reachable=True, authenticated=False)
+        return PortalStatus(reachable=True, authenticated=False, survey=_is_survey(page_html, url))
 
     status = PortalStatus(reachable=True, authenticated=True)
     for span in doc.xpath('//span[contains(@class,"myinfo")]'):

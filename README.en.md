@@ -22,6 +22,7 @@ The screenshots show sample data.
 - Auto reconnect that never disconnects another device in the background
 - Remaining quota, social media quota and end of the period
 - Several accounts
+- Recognises the portal's mandatory survey and tells you. You fill it in in the browser; the app never does
 - Timed logout
 - Scoring and picking nearby dormitory access points
 - DNS presets, latency and speed tests
@@ -73,7 +74,7 @@ Not covered: malware running under your Windows account can read the stored cred
 | `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (port 443) | Latency test only |
 | The listed public DNS servers (port 53) | DNS comparison only |
 
-Three buttons open a fixed address in your browser: the portal page, the feedback page and the download page. Only the app and Windows versions are filled in on the feedback page, and you see everything before you send it.
+Three buttons open a fixed address in your browser: the portal page (also offered when a survey is open), the feedback page and the download page. Only the app and Windows versions are filled in on the feedback page, and you see everything before you send it.
 
 On first start, with no account saved, the app looks for an older version's `config.ini` under Desktop, Downloads and Documents. It imports nothing without your click.
 
@@ -105,6 +106,7 @@ Output and SHA-256 files land in `dist\`.
 ## Known limits
 
 - Tried only against the fake portal. Not yet in a real dormitory with a real account; the live portal's certificate chain was not checked either.
+- Recognition of the mandatory survey page is untested against a real survey; its real markup is unknown. If it is not recognised, the app shows a general login error.
 - Windows only, Turkish interface.
 - Not code-signed.
 - Changing DNS needs administrator approval.

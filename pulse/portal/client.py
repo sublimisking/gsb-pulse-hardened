@@ -41,6 +41,7 @@ MSG_TLS = (
 )
 MSG_WRONG_PASSWORD = "Kimlik numarası veya şifre yanlış."
 MSG_NOT_ACCEPTED = "Giriş kabul edilmedi. Kimlik numarası veya şifre yanlış olabilir."
+MSG_SURVEY = "Yurdun giriş sayfası sizden bir anket istiyor. Sayfayı tarayıcıda açıp anketi doldurun."
 MSG_KICKED = "Diğer cihazın bağlantısı kapatıldı, internete bağlandınız."
 
 _logger = logging.getLogger("pulse")
@@ -82,6 +83,7 @@ class LoginResult:
     posts: int = 0  # all password POSTs that may have reached the portal
     accepted: bool = False  # a device-limit page proved the password, whatever came after it
     was_closed: bool = False  # a login page was seen, so no session was open before
+    survey_after_post: bool = False  # a survey, not the login form, answered the last password POST
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,7 @@ class _Run:
     rejected_posts: int = 0
     accepted: bool = False
     was_closed: bool = False
+    survey: bool = False  # the page after a kick was a survey
     logged: str = ""  # the last line shown in the app, so one attempt is listed once
 
     def step(self, message: str = "", detail: str = "") -> None:
@@ -339,7 +342,7 @@ class PortalClient:
         page = self._get(session, "/", timeout)
         if page.status >= 400:
             return PortalStatus(True, False, error=f"HTTP {page.status}")
-        return parsing.parse_index_page(page.text)
+        return parsing.parse_index_page(page.text, page.url)
 
     # -- login
 
@@ -399,6 +402,10 @@ class PortalClient:
             return LoginResult("connected", "İnternete bağlandınız.", status.owner_name)
         return LoginResult("already_connected", "Oturumunuz zaten açık.", status.owner_name)
 
+    def _survey(self, run: _Run) -> LoginResult:
+        """The app never fills in or sends the survey."""
+        return LoginResult("survey_required", MSG_SURVEY, survey_after_post=run.unanswered_post)
+
     def _login(self, run: _Run, retries: int, peak_mode: bool, limit_until: float | None = None) -> LoginResult:
         """`limit_until`: until then a device limit is the old session still clearing."""
         budget = max(1, retries)
@@ -412,9 +419,12 @@ class PortalClient:
             try:
                 if run.unanswered_post:
                     run.step()
-                    status = parsing.parse_index_page(self._get_ok(session, INDEX, 5.0).text)
+                    page = self._get_ok(session, INDEX, 5.0)
+                    status = parsing.parse_index_page(page.text, page.url)
                     if status.authenticated:
                         return self._connected(run, status)
+                    if status.survey:
+                        return self._survey(run)
                     run.unanswered_post = False
                     run.was_closed |= status.login_page
 
@@ -429,7 +439,7 @@ class PortalClient:
                     else:
                         page = self._get_ok(session, LOGIN, timeout)
                     timeouts = 0
-                    status = parsing.parse_index_page(page.text)
+                    status = parsing.parse_index_page(page.text, page.url)
                     if status.authenticated:
                         return self._connected(run, status)
                     if parsing.has_captcha(page.text):
@@ -437,6 +447,8 @@ class PortalClient:
                             "captcha_required",
                             "Giriş sayfası ek bir doğrulama istiyor. Sayfayı tarayıcıda açıp girişi orada tamamlayın.",
                         )
+                    if status.survey:
+                        return self._survey(run)
                     if run.maybe_open and not status.login_page:
                         self.last_error = "Giriş sayfası yerine tanınmayan sayfa"
                         raise _NetworkError
@@ -502,7 +514,7 @@ class PortalClient:
         else:
             page = _Page(response.status_code, check_url, response.text)
 
-        status = parsing.parse_index_page(page.text)  # before any marker text
+        status = parsing.parse_index_page(page.text, page.url)  # before any marker text
         if status.authenticated:
             return self._connected(run, status)
         if parsing.has_captcha(page.text):
@@ -513,12 +525,20 @@ class PortalClient:
         if parsing.is_limit_page(page.text, page.url):
             run.unanswered_post, run.accepted = False, True
             return self._limit_result(session, page)
+        if status.survey:
+            return self._survey(run)
         if parsing.has_wrong_password_text(page.text):
             return LoginResult("invalid_credentials", MSG_WRONG_PASSWORD)
 
-        verify = parsing.parse_index_page(self._get_ok(session, INDEX, 5.0).text)
+        page = self._get_ok(session, INDEX, 5.0)
+        verify = parsing.parse_index_page(page.text, page.url)
         if verify.authenticated:
             return self._connected(run, verify)
+        if verify.survey:
+            if status.login_page:  # the answer to the POST itself was the form
+                run.unanswered_post = False
+                run.rejected_posts += 1
+            return self._survey(run)
         if status.login_page or verify.login_page:
             run.unanswered_post = False
             return None
@@ -555,10 +575,12 @@ class PortalClient:
                     return result
                 ticket = result.kick
             run.step("Diğer cihazın bağlantısı kapatılıyor…")
-            accepted = self._kick(ticket)
+            accepted = self._kick(run, ticket)
             ticket = None
             if accepted:
                 run.kicked = True
+                if run.survey:
+                    return self._survey(run)
                 run.step("Diğer cihazın bağlantısı kapanıyor…")
                 limit_until = self._clock() + KICK_WINDOW_SECONDS
                 self._sleep(KICK_SETTLE_SECONDS)
@@ -572,7 +594,7 @@ class PortalClient:
             )
         return LoginResult("error", "Giriş sayfası diğer cihazın bağlantısını kapatmayı kabul etmedi.")
 
-    def _kick(self, ticket: KickTicket) -> bool:
+    def _kick(self, run: _Run, ticket: KickTicket) -> bool:
         """True if the portal accepted it; only the login afterwards proves it."""
         form = ticket.form
         data = {
@@ -607,7 +629,8 @@ class PortalClient:
             if urlsplit(target).path.split(";")[0] == LOGIN:
                 return False
             try:
-                self._get(session, target, 6.0)
+                page = self._get(session, target, 6.0)
+                run.survey = page.status < 400 and parsing.parse_index_page(page.text, page.url).survey
             except (_NetworkError, _ForeignHost):
                 pass
             return True

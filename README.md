@@ -23,6 +23,7 @@ Görüntülerdeki veriler örnek veridir.
 - Kalan kota, sosyal medya kotası ve dönemin bitişi
 - Birden çok hesap
 - Belli bir süre sonra oturumu kapatma
+- Yurdun zorunlu anketini tanıyıp size söyleme. Anketi siz tarayıcıda doldurursunuz, uygulama doldurmaz
 - Yakındaki yurt modemlerini puanlayıp seçme
 - DNS seçenekleri, tepki süresi ve hız ölçümü
 - Cloudflare WARP'ı giriş sırasında duraklatma
@@ -73,7 +74,7 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 | `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (443) | Yalnız tepki süresi testinde |
 | Listedeki açık DNS sunucuları (53) | Yalnız DNS karşılaştırmasında |
 
-"Giriş sayfasını aç", "GitHub'da bildir" ve "İndirme sayfasını aç" düğmeleri varsayılan tarayıcınızda sabit bir adres açar. Bildirim sayfasına yalnızca uygulama ve Windows sürümü yazılı gelir; göndermeden önce hepsini görürsünüz.
+"Giriş sayfasını aç", "Anketi tarayıcıda aç", "GitHub'da bildir" ve "İndirme sayfasını aç" düğmeleri varsayılan tarayıcınızda sabit bir adres açar. Bildirim sayfasına yalnızca uygulama ve Windows sürümü yazılı gelir; göndermeden önce hepsini görürsünüz.
 
 İlk açılışta, hiç hesap yoksa, uygulama Masaüstü, İndirilenler ve Belgeler altında eski sürümlerin `config.ini` dosyasını arar. Bulduğunu siz onaylamadan içeri almaz.
 
@@ -105,6 +106,7 @@ Kurulum dosyası, taşınabilir EXE ve SHA-256 dosyaları `dist\` içine yazıl�
 ## Bilinen sınırlar
 
 - Yalnız sahte portala karşı denendi. Gerçek bir yurtta, gerçek hesapla henüz denenmedi. Canlı portalın sertifika zinciri de denetlenmedi.
+- Zorunlu anket sayfasını tanıma gerçek bir anketle denenmedi; sayfanın gerçek yapısı bilinmiyor. Tanınmazsa uygulama genel bir giriş hatası gösterir.
 - Yalnız Windows. Arayüz Türkçe.
 - Dosyalar kod imzalı değil.
 - DNS değiştirmek Windows'ta yönetici onayı ister.

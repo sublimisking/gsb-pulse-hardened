@@ -68,10 +68,16 @@ Two separate things are tracked.
 | `yielded` | Another device holds the session | user connects, or Wi-Fi is rejoined |
 | `rejected` | The password was refused, or too many unconfirmed attempts | user connects, or the account is edited |
 | `cooldown` | A login failed | the wait ends |
+| `survey` | The portal wants a survey first | the login form or an open session is seen, the user connects or logs out, or the account is edited |
 
 Waits after a password was sent without success run from 2 to 30 minutes; other failures wait 30
 seconds to 5 minutes. A running wait is never shortened. A password the portal never accepted is
 sent at most 6 times unattended before Auto-Pilot stops.
+
+In `survey` the status page is read once a minute and no password is sent. If the survey appears only after the
+password, the status page cannot show when it is done; then the password is sent again after 10 minutes, 30 minutes
+and from then on every 2 hours. The user is notified once, until a session has been open again. `autopilot.reason` is
+`survey_required` all that time, also with Auto-Pilot off.
 
 ## Next to the original GSB Pulse
 

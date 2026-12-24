@@ -27,6 +27,7 @@ LOGIN = "/login.html"
 CHECK = "/j_spring_security_check"
 INDEX = "/index.html"
 LIMIT = "/maksimumCihazHakkiDolu.html"
+SURVEY = "/anket.html"
 
 FAILURES = ("timeout", "502", "503", "reset", "close", "tls_drop", "slow")
 
@@ -41,6 +42,11 @@ class Scenario:
     require_cookie: bool = True  # login POST only
     strict: bool = True  # kick/logout: refuse what a JSF server refuses
     captcha: str | None = None  # "login" (login page) | "result" (answer to the POST)
+    survey: str | None = None  # "login" (before the login form) | "session" (instead of the main page) | "post" (only
+    #                            as the answer to a login POST, before the password is checked)
+    survey_left: int = 10**9  # it counts as filled in after this many views
+    survey_style: str = "redirect"  # redirect (to its own address) | page
+    announcement: bool = False  # without a session, / is a notice that mentions a survey
     kick_result: str = "ok"  # ok | error | login_redirect | login_302 | http500
     kick_redirect: str = INDEX
     release_delay: float = 0.0  # seconds the limit page stays after a kick
@@ -187,6 +193,7 @@ class FakePortal:
         self.kicks = 0  # performed
         self.logout_posts = 0
         self.logouts = 0
+        self.survey_posts = 0  # the app must never send one
         self._http: dict[str, dict] = {}  # JSESSIONID -> {"views": {value: page}, "pending": account}
         self._release: dict[str, float] = {}
         self._failures: list[_Failure] = []
@@ -244,6 +251,10 @@ class FakePortal:
         with self._lock:
             self.sessions.pop(device, None)
 
+    @property
+    def survey_open(self) -> bool:
+        return self.scenario.survey is not None and self.scenario.survey_left > 0
+
     def expire_views(self) -> None:
         """Forget every ViewState (server restart / view expiry)."""
         with self._lock:
@@ -289,6 +300,8 @@ class FakePortal:
                     self.kick_posts += 1
                 elif path == INDEX:
                     self.logout_posts += 1
+                elif path == SURVEY:
+                    self.survey_posts += 1
             failure = self._take(
                 lambda f: f.kind != "tls_drop" and f.method in (None, method) and f.path in (None, path)
             )
@@ -354,14 +367,31 @@ class _Exchange:
             ("GET", INDEX): self.get_index,
             ("GET", LOGIN): self.get_login,
             ("GET", LIMIT): self.get_limit,
+            ("GET", SURVEY): self.get_survey,
             ("POST", CHECK): self.post_login,
             ("POST", LIMIT): self.post_kick,
             ("POST", INDEX): self.post_logout,
         }.get((self.r.method, self.path))
         return route() if route else self._reply(404, "Not Found")
 
+    def _survey_due(self, kind: str) -> bool:
+        return self.s.survey == kind and self.p.survey_open
+
+    def _ask_survey(self):
+        return self._redirect(SURVEY) if self.s.survey_style == "redirect" else self.get_survey()
+
+    def get_survey(self):
+        if not self.p.survey_open:
+            return self._redirect(INDEX)
+        self.s.survey_left -= 1
+        return self._reply(200, pages.survey_page(self.s.lang, self._view(SURVEY)))
+
     def get_index(self):
         account = self.p.sessions.get(self.r.device)
+        if self._survey_due("session" if account else "login"):
+            return self._ask_survey()
+        if account is None and self.s.announcement:
+            return self._reply(200, pages.announcement_page(self.s.lang, self._view(INDEX)))
         if account is None:
             return self._redirect(LOGIN)
         packages = self.s.packages
@@ -377,6 +407,8 @@ class _Exchange:
     def get_login(self):
         if self.r.device in self.p.sessions:
             return self._redirect(INDEX)
+        if self._survey_due("login"):
+            return self._ask_survey()
         return self._login_page(error="error" in urlsplit(self.r.path).query, captcha=self.s.captcha == "login")
 
     def _login_page(self, **flags):
@@ -403,6 +435,8 @@ class _Exchange:
         account, password = form["j_username"], form["j_password"]
         if self.s.captcha == "result":
             return self._login_page(captcha=True)
+        if self._survey_due("post"):
+            return self._ask_survey()
         if self.p.accounts.get(account) != password:
             if self.s.wrong_password == "page":
                 return self._login_page(error=True)

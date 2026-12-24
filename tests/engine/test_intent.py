@@ -4,27 +4,29 @@ from dataclasses import replace
 
 import pytest
 
-from pulse.intent import Event, Intent, State, autopilot_action, transition
+from pulse.intent import Event, Intent, State, autopilot_action, pause_reason, transition
 from pulse.portal.parsing import PortalStatus
 from pulse.snapshot import Facts
 from pulse.store import settings as settings_table
 
-A, P, Y, R, C = State.ACTIVE, State.PAUSED_LOGOUT, State.YIELDED, State.REJECTED, State.COOLDOWN
+A, P, Y, R, C, S = State.ACTIVE, State.PAUSED_LOGOUT, State.YIELDED, State.REJECTED, State.COOLDOWN, State.SURVEY
 
 
 @pytest.mark.parametrize("event,after", [
-    #                          A  P  Y  R  C
-    (Event.USER_CONNECT,      (A, A, A, A, A)),
-    (Event.LOGGED_IN,         (A, A, A, A, A)),
-    (Event.LOGOUT,            (P, P, P, R, P)),
-    (Event.OTHER_DEVICE,      (Y, P, Y, R, Y)),
-    (Event.PASSWORD_REJECTED, (R, R, R, R, R)),
-    (Event.FAILED,            (C, P, Y, R, C)),
-    (Event.WIFI_REJOINED,     (A, A, A, R, C)),
-    (Event.ACCOUNT_CHANGED,   (A, P, Y, A, C)),
+    #                          A  P  Y  R  C  S
+    (Event.USER_CONNECT,      (A, A, A, A, A, A)),
+    (Event.LOGGED_IN,         (A, A, A, A, A, A)),
+    (Event.LOGOUT,            (P, P, P, R, P, P)),
+    (Event.OTHER_DEVICE,      (Y, P, Y, R, Y, S)),
+    (Event.PASSWORD_REJECTED, (R, R, R, R, R, R)),
+    (Event.FAILED,            (C, P, Y, R, C, S)),
+    (Event.WIFI_REJOINED,     (A, A, A, R, C, S)),
+    (Event.ACCOUNT_CHANGED,   (A, P, Y, A, C, A)),
+    (Event.SURVEY,            (S, P, Y, R, S, S)),
+    (Event.SURVEY_DONE,       (A, P, Y, R, C, A)),
 ])
 def test_every_transition(event, after):
-    assert tuple(transition(Intent(s), event, 0.0).state for s in (A, P, Y, R, C)) == after
+    assert tuple(transition(Intent(s), event, 0.0).state for s in (A, P, Y, R, C, S)) == after
 
 
 @pytest.mark.parametrize("reason,seconds", [
@@ -54,7 +56,31 @@ def test_logout_and_wifi_rejoin_do_not_end_a_posting_wait():
     assert transition(wait, Event.ACCOUNT_CHANGED, 20.0) == Intent()
 
 
-@pytest.mark.parametrize("state", [P, Y, R])
+def survey(intent, now, reason=""):
+    return transition(intent, Event.SURVEY, now, reason=reason)
+
+
+def test_a_survey_does_not_shorten_a_running_wait():
+    wait = transition(Intent(), Event.FAILED, 0.0, reason="unverified_2", message="bekle")
+    for reason in ("", "survey_1"):
+        assert transition(survey(wait, 10.0, reason), Event.SURVEY_DONE, 20.0) == wait
+    assert transition(survey(wait, 10.0), Event.SURVEY_DONE, 1801.0) == Intent()
+
+
+@pytest.mark.parametrize("reason,seconds", [("survey_1", 600), ("survey_2", 1800), ("survey_3", 7200)])
+def test_wait_after_a_survey_answered_the_password(reason, seconds):
+    waiting = survey(Intent(), 0.0, reason)
+    done = transition(waiting, Event.SURVEY_DONE, 1.0)
+    assert done.state is C and pause_reason(done) == pause_reason(waiting) == "survey_required"
+    assert not done.allows(seconds - 1) and done.allows(seconds)
+    assert transition(waiting, Event.SURVEY_DONE, 1.0, reason="open") == Intent()
+    assert transition(done, Event.SURVEY_DONE, 1.0, reason="open") == Intent()
+    assert transition(done, Event.ACCOUNT_CHANGED, 1.0) == Intent()
+    seen = transition(survey(waiting, 5.0), Event.SURVEY_DONE, 6.0)  # the status page showed it as well
+    assert (seen == Intent()) == (reason == "survey_1")
+
+
+@pytest.mark.parametrize("state", [P, Y, R, S])
 def test_time_alone_ends_only_a_cooldown(state):
     assert not Intent(state).allows(1e12)
 
@@ -82,6 +108,7 @@ def facts(ssid="GSBWIFI", net="captive", portal=LOGIN, connected=True, warp="dis
     (facts(net="online"), None),
     (facts(portal=PortalStatus(True, True)), None),
     (facts(portal=PortalStatus(True, False)), "login"),  # overloaded: captive on a GSB name is enough
+    (facts(portal=PortalStatus(True, False, survey=True)), None),
     (facts(portal=PortalStatus(False, False)), "login"),
     (facts(portal=PortalStatus(False, False), net="offline"), None),
     (facts(portal=PortalStatus(True, False), net="offline"), None),

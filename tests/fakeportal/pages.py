@@ -91,6 +91,34 @@ def login_page(lang: str, view_state: str, *, error: bool = False, captcha: bool
     )
 
 
+def survey_page(lang: str, view_state: str) -> str:
+    """Invented: the markup of the real survey is unknown."""
+    return _page(
+        lang,
+        "GSB Wi-Fi",
+        f"""<h2>MEMNUNİYET ANKETİ</h2><p>İnternete girebilmek için lütfen anketi doldurunuz.</p>
+<form id="anketForm" name="anketForm" method="post" action="/anket.html">
+  <label><input type="radio" name="soru1" value="1" /> Evet</label>
+  <label><input type="radio" name="soru1" value="2" /> Hayır</label>
+  <button id="anketForm:gonder" name="anketForm:gonder" type="submit">GÖNDER</button>
+  {view_state_input(view_state)}
+</form>""",
+    )
+
+
+def announcement_page(lang: str, view_state: str) -> str:
+    """Looks like a survey only to a careless reader."""
+    return _page(
+        lang,
+        "Memnuniyet anketi",
+        f"""<h2>DUYURU</h2><p>Memnuniyet anketi sonuçları açıklandı. Anketi dolduranlara teşekkür ederiz.</p>
+<form id="duyuruForm" name="duyuruForm" method="post" action="/index.html">
+  <button id="duyuruForm:kapat" name="duyuruForm:kapat" type="submit">Kapat</button>
+  {view_state_input(view_state)}
+</form>""",
+    )
+
+
 def index_page(lang, view_state, *, owner, packages, number_format, session_time, remaining_time, logout_id) -> str:
     """packages: (kind, total_mb, remaining_mb), kind is "social" or "general"; None renders no quota rows."""
     t = TEXT[lang]

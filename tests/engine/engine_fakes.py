@@ -305,7 +305,7 @@ def dorm(tmp_path, portal, time):
         if not world.wifi.connected:
             return "offline"
         has_quota = portal.scenario.packages[-1][2] > 0
-        return "online" if "this" in portal.sessions and has_quota else "captive"
+        return "online" if "this" in portal.sessions and has_quota and not portal.survey_open else "captive"
 
     world.probes.answer = internet
     return world

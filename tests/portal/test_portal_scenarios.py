@@ -7,7 +7,7 @@ import pytest
 from portal_helpers import FakeTime, creds, make_client
 from pulse.portal import client as client_module
 from pulse.portal import parsing
-from tests.fakeportal import OWNER, PASSWORD, TC, FakePortal, Scenario
+from tests.fakeportal import OWNER, PASSWORD, TC, FakePortal, Scenario, pages
 
 LOGIN, CHECK, INDEX = "/login.html", "/j_spring_security_check", "/index.html"
 LIMIT = "/maksimumCihazHakkiDolu.html"
@@ -498,3 +498,73 @@ def test_sessions_are_closed(portal, time, monkeypatch):
             break
         __import__("time").sleep(0.02)
     assert len(opened) >= 5 and all(s in closed for s in opened)
+
+
+# -- survey
+
+
+@pytest.mark.parametrize("style", ["redirect", "page"])
+@pytest.mark.parametrize("where,posts", [("login", 0), ("session", 1), ("post", 1)])
+def test_survey_at_login(portal, client, where, posts, style):
+    portal.scenario.survey, portal.scenario.survey_style = where, style
+    result = client.login(creds())
+    assert (result.status, result.posts, result.survey_after_post) == ("survey_required", posts, posts == 1)
+    assert not result.accepted and result.silent_rejections == 0
+    assert portal.credential_posts == posts and portal.survey_posts == 0
+
+
+@pytest.mark.parametrize("where", ["login", "session"])
+def test_survey_on_the_status_page_until_it_is_done(portal, client, where):
+    if where == "session":
+        portal.login_device("this")
+    portal.scenario.survey, portal.scenario.survey_left = where, 2
+    for _ in range(2):
+        status = client.status()
+        assert (status.survey, status.reachable, status.authenticated) == (True, True, False)
+    status = client.status()
+    assert (status.survey, status.authenticated, status.login_page) == (False, where == "session", where == "login")
+
+
+def test_survey_after_a_kick_sends_no_password(portal, client):
+    ticket = limited(portal, client).kick
+    portal.scenario.survey, portal.scenario.kick_redirect = "login", "/anket.html"
+    result = client.kick_and_login(creds(), ticket)
+    assert (result.status, result.kicked, result.posts, portal.kicks) == ("survey_required", True, 0, 1)
+    assert portal.credential_posts == 1 and portal.survey_posts == 0
+
+
+def test_survey_after_a_lost_answer(portal, client):
+    portal.scenario.survey = "session"
+    portal.fail("close", method="POST", path=CHECK, after=True)
+    result = client.login(creds())
+    assert (result.status, result.posts, result.survey_after_post) == ("survey_required", 1, True)
+
+
+@pytest.mark.parametrize("answer,after_post,rejections", [("blank", True, 0), ("form", False, 1)])
+def test_survey_on_the_verify_page(portal, client, monkeypatch, answer, after_post, rejections):
+    """A login form as the answer to the POST is a silent refusal, whatever the next page says."""
+    portal.scenario.survey = "session"
+    submit, get_ok = client._submit, client._get_ok
+    text = "<html><body></body></html>" if answer == "blank" else pages.login_page("tr", "VS:1")
+    pending = []
+
+    def one_page(*args):
+        return pending.pop() if pending else get_ok(*args)
+
+    def one_submit(*args):
+        pending.append(client_module._Page(200, portal.base_url + "/x.html", text))
+        return submit(*args)
+
+    monkeypatch.setattr(client, "_get_ok", one_page)
+    monkeypatch.setattr(client, "_submit", one_submit)
+    result = client.login(creds())
+    assert (result.status, result.survey_after_post, result.silent_rejections) == ("survey_required", after_post, rejections)
+
+
+def test_a_notice_about_a_survey_does_not_stop_the_login(portal, client):
+    portal.scenario.announcement = True
+    status = client.status()
+    assert (status.survey, status.login_page, status.authenticated) == (False, False, False)
+    assert client.login(creds()).status == "connected"
+    portal.scenario.packages = [("Zorunlu anket: anketi doldurun", 5120.0, 100.0)]
+    assert client.status().authenticated

@@ -274,3 +274,13 @@ def test_probe_hang():
     with FakeProbe("hang") as probe:
         with pytest.raises(requests.exceptions.ReadTimeout):
             requests.get(probe.base_url + "/generate_204", timeout=0.5)
+
+
+@pytest.mark.parametrize("style", ["redirect", "page"])
+def test_survey_until_it_was_seen_n_times(portal, style):
+    portal.scenario.survey, portal.scenario.survey_style, portal.scenario.survey_left = "login", style, 2
+    s = session(portal)
+    texts = [s.get(portal.base_url + "/", timeout=5).text for _ in range(3)]
+    assert ["anketForm" in t for t in texts] == [True, True, False] and "j_username" in texts[2]
+    portal.scenario.announcement = True
+    assert "duyuruForm" in s.get(portal.base_url + "/", timeout=5).text

@@ -38,6 +38,11 @@
       button: "Şifreyi kontrol et", action: "editAccount", alt: "Şifre doğru, yeniden dene",
     },
     credentials_unreadable: UNREADABLE,
+    survey_required: {
+      title: "Yurt sizden bir anket istiyor",
+      text: "Giriş sayfasını tarayıcıda açıp anketi doldurun, uygulama sonra kendiliğinden bağlanır.",
+      button: "Anketi tarayıcıda aç", action: "openPortal", alt: "Anketi doldurdum, yeniden dene",
+    },
     other_app: {
       title: "Otomatik bağlanma bekliyor",
       text: "Diğer GSB Pulse uygulaması da açık. Ondan çıkınca otomatik bağlanma kendiliğinden devam eder.",
@@ -73,6 +78,7 @@
       button: "Yeniden dene", action: "connect",
     },
     other_device_connected: OTHER_DEVICE,
+    survey_required: REASONS.survey_required,
     decrypt_failed: UNREADABLE,
     error: {
       title: "Giriş tamamlanamadı",
@@ -116,6 +122,13 @@
       return {
         tone: "ok", pill: "Bağlı", title: "İnternete bağlısınız", text: "Yurt Wi-Fi'sinde oturumunuz açık.",
         button: "Bağlantıyı kontrol et", action: "connect", logout: true,
+      };
+    }
+    const survey = st.autopilot?.reason === "survey_required";
+    if (status === "connected_no_portal" && survey) {
+      return {
+        ...REASONS.survey_required, tone: "ok", pill: "Bağlı", known: true,
+        text: "İnternetiniz çalışıyor. Kotanızı görmek için giriş sayfasını tarayıcıda açıp anketi doldurun.",
       };
     }
     if (status === "connected_no_portal") {
@@ -167,11 +180,18 @@
         button: "Yurt girişini yine de dene", action: "connect",
       };
     }
+    if (survey && !settings.auto_pilot) {
+      return {
+        tone: "warn", pill, known: true, ...REASONS.survey_required,
+        text: "Giriş sayfasını tarayıcıda açıp anketi doldurun, sonra yeniden deneyin.",
+      };
+    }
     const reason = REASONS[st.autopilot?.reason];
     if (reason) return { tone: "warn", pill, known: true, ...reason };
     // Custom DNS is the likelier cause of a page that does not answer as expected.
     const dnsFirst = st.dns_blocks_quota && ["unreachable", "error"].includes(failure);
-    if (failure && !dnsFirst && !(noName && failure === "wifi_failed")) {
+    // The state itself says whether a survey is still open.
+    if (failure && failure !== "survey_required" && !dnsFirst && !(noName && failure === "wifi_failed")) {
       return { tone: "warn", pill, ...(FAILURES[failure] || FAILURES.error) };
     }
     if (st.dns_blocks_quota) {

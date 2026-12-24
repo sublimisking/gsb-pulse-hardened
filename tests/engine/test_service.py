@@ -46,7 +46,7 @@ def test_snapshot_shape_b3(world, moment):
 
 def test_first_state(world):
     state = world.state
-    assert (state["overall_status"], state["contract_version"], state["app_version"]) == ("offline", "2.0", "3.2.0")
+    assert (state["overall_status"], state["contract_version"], state["app_version"]) == ("offline", "2.0", "3.2.1")
 
 
 def test_a_snapshot_is_a_copy(world):
@@ -162,7 +162,7 @@ def test_diagnostics_have_no_personal_data(world):
     world.add("Gizli Etiket")
     world.run(30)
     text = world.service.get_sanitized_diagnostics()
-    assert text.startswith("Uygulama: GSB Pulse Hardened v3.2.0") and "Sertifika denetimi: her zaman açık" in text
+    assert text.startswith("Uygulama: GSB Pulse Hardened v3.2.1") and "Sertifika denetimi: her zaman açık" in text
     assert "Gizli" not in text and "TEST KULLANICI" not in text
 
 

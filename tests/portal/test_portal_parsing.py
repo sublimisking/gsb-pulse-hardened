@@ -153,3 +153,42 @@ def test_xml_redirect_quotes(quote):
 def test_junk_never_raises(junk):
     assert not p.parse_index_page(junk).authenticated
     assert p.parse_kick_form(junk) is None and p.parse_logout_form(junk) is None
+
+
+SURVEY = pages.survey_page("tr", "VS:2")
+BUTTON = '<form id="f"><button>{}</button></form>'
+
+
+@pytest.mark.parametrize("html,url", [
+    (SURVEY, ""),
+    ("<body><p>Yükleniyor</p></body>", "https://x/memnuniyetAnketi.html"),
+    ("<body><p>ZORUNLU ANKET</p>" + BUTTON.format("Devam") + "</body>", ""),
+    ("<body><p>LÜTFEN ANKETİ TAMAMLAYINIZ</p>" + BUTTON.format("Tamam") + "</body>", ""),
+    ("<body><p>Ankete katılmanız gerekiyor</p>" + BUTTON.format("İleri") + "</body>", ""),
+    ('<body><form id="f"><h1>Değerlendirme Anketi</h1><input type="submit" value="GÖNDER"/></form></body>', ""),
+    ('<body><h1>Survey</h1><form id="f"><textarea name="a"></textarea></form></body>', ""),
+])
+def test_survey_page(html, url):
+    st = p.parse_index_page(html, url)
+    assert (st.survey, st.reachable, st.authenticated, st.login_page) == (True, True, False, False)
+    assert "survey" not in st.to_dict()
+
+
+NOTE = "<p>Zorunlu anket: lütfen anketi doldurun</p>"
+
+
+@pytest.mark.parametrize("html,url", [
+    (pages.announcement_page("tr", "VS:3"), ""),
+    ("<body><p>Memnuniyet anketi yakında</p></body>", ""),
+    ("<body><p>Memnuniyet anketi</p>" + BUTTON.format("Kapat") + "</body>", ""),
+    (f'<body>{NOTE}<form id="localeForm"><button>TR</button></form></body>', ""),
+    ("<body><p>Banket salonu</p>" + '<form id="f"><select name="a"></select></form></body>', ""),
+    (f"<body><!-- {NOTE} --><script>'{NOTE}'</script>{BUTTON.format('Gönder')}</body>", ""),
+    # something else comes first
+    (EN_INDEX.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),
+    (LOGIN.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),
+    (LIMIT.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),
+    (SURVEY.replace("<h2>", "<p>Güvenlik kodu</p><h2>"), "https://x/anket.html"),
+])
+def test_not_a_survey_page(html, url):
+    assert not p.parse_index_page(html, url).survey

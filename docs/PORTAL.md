@@ -39,8 +39,31 @@ Text is compared lower-cased with Turkish letters folded. Marker lists are in `p
 | Device limit | URL or text marker | inherited markers; real wording unconfirmed |
 | Wrong password | error word in the redirect target, or text marker | inherited markers; real behaviour unconfirmed |
 | Captcha or extra verification | text marker; the app stops and asks you to use the browser | inherited |
+| Mandatory survey | see below | inferred |
 | Silent return to the login form | treated as "not accepted", not as a wrong password | ours |
 | Quota exhausted or overloaded | no page marker is known; timeouts are retried | inherited |
+
+## Survey page (inferred)
+
+The portal sometimes wants a survey ("anket") filled in before it lets a user in or shows the quota. That this page
+exists, and the first words to look for, come from UruxUs/gsb-pulse (MIT, commit `7c853a0`, `core/portal.py` and
+`core/monitor.py`). Its real markup, address and place in the login are unknown here; the rules below and the page in
+`tests/fakeportal` are guesses.
+
+A page is a survey only if it is not the logged-in page, the login form, the device-limit page or a captcha, and
+
+- its address contains `anket` or `survey`, or
+- its visible text has a word starting with `anket` or `survey` and a form other than the language form has
+  - a choice or a text area,
+  - or a button, and the text asks for it ("zorunlu anket", "anketi doldurun", "ankete katılın"),
+  - or a button such as "Gönder" or "Kaydet", and the word is inside that form.
+
+An announcement that only mentions a survey does not match. A survey on another host is not followed: that stops the
+login like any foreign redirect.
+
+What the client does (ours): the login ends as `survey_required`, and nothing on the page is filled in or sent. If the
+survey answered the password POST, the password counts as accepted, so it is no failed attempt. It is still not
+marked as proven, because the portal may show the survey before it checks the password.
 
 ## Quota page (inherited labels, fixtures simplified)
 
