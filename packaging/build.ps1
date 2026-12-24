@@ -30,6 +30,6 @@ $portable = Join-Path $root "dist\GSB-Pulse-Hardened-Tasinabilir.exe"
 Copy-Item "build\app\GSB-Pulse-Hardened-Tasinabilir.exe" $portable
 foreach ($file in $installer, $portable) {
     $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
-    Set-Content -Path "$file.sha256" -Value "$hash *$(Split-Path -Leaf $file)" -Encoding ascii
+    [IO.File]::WriteAllText("$file.sha256", "$hash *$(Split-Path -Leaf $file)`n")  # LF, for sha256sum -c
     Write-Host "$file`nSHA-256 $hash"
 }

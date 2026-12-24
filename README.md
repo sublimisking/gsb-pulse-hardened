@@ -47,7 +47,7 @@ Değer aynıysa "Ek bilgi" ve "Yine de çalıştır" ile devam edebilirsiniz. Bu
 
 ### Eski GSB Pulse'tan geçiş
 
-Bu uygulama özgün GSB Pulse'tan ayrı kurulur; onu kaldırmaz, güncellemez ve ayarlarını değiştirmez. İlk açılışta `%APPDATA%\GSBPulse` klasörü varsa hesaplarınız, ayarlarınız ve kota geçmişiniz bir kez kopyalanır ve bu size söylenir. Eski klasör yalnızca okunur, silinmez. Eski uygulamanın değiştirdiği DNS ayarının kaydı kopyalanmaz: o ayarı yine eski uygulama geri alır.
+Bu uygulama özgün GSB Pulse'tan ayrı kurulur; onu kaldırmaz, güncellemez ve ayarlarını değiştirmez. İlk açılışta `%APPDATA%\GSBPulse` klasörü varsa hesaplarınız, ayarlarınız ve kota geçmişiniz bir kez kopyalanır ve bu size söylenir. Eski klasör yalnızca okunur, silinmez. Eski uygulamada DNS'i değiştirdiyseniz bu uygulama onu geri almaz; eski uygulamadan ya da Windows ağ ayarlarından "Otomatik" yapın.
 
 İki uygulamayı aynı anda çalıştırmayın. Özgün GSB Pulse açıkken bu uygulama uyarı gösterir ve kendiliğinden giriş yapmaz.
 

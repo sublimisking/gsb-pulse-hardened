@@ -7,8 +7,6 @@ import pytest
 
 from pulse.store.takeover import FAILED, take_over
 from pulse.store.vault import Dpapi, Vault
-from pulse.system.dns import Dns
-from tests.system.test_dns import WIFI, FakeSystem
 
 TCS = ("10000000146", "20000000046")
 
@@ -83,16 +81,64 @@ def test_damaged_history_is_left_out(folders):
     assert os.listdir(new) == ["config.json"]
 
 
-def test_a_failed_copy_leaves_nothing_behind(folders, monkeypatch):
+def refuse_rename(monkeypatch, times):
+    real, calls = os.rename, []
+
+    def rename(*args):
+        calls.append(args)
+        if len(calls) <= times:
+            raise PermissionError
+        real(*args)
+
+    monkeypatch.setattr("pulse.store.takeover.os.rename", rename)
+    monkeypatch.setattr("pulse.store.takeover.time.sleep", lambda _: None)
+
+
+def test_a_briefly_locked_copy_is_retried(folders, monkeypatch):
     new, old = folders
     fill(old)
+    refuse_rename(monkeypatch, 2)
+    assert "2 hesabınız" in take_over(new, old)
+    assert sorted(os.listdir(new.parent)) == ["GSBPulse", "GSBPulseHardened"]
 
-    def refuse(*_):
-        raise PermissionError
 
-    monkeypatch.setattr("pulse.store.takeover.os.rename", refuse)
+@pytest.mark.parametrize("settings_saved", [False, True])
+def test_a_failed_copy_is_tried_again_at_the_next_start(folders, monkeypatch, settings_saved):
+    new, old = folders
+    fill(old)
+    refuse_rename(monkeypatch, 5)
+    assert take_over(new, old) == FAILED and not new.exists()
+    assert list(new.with_name("GSBPulseHardened.yeni").iterdir()) == []  # no copies left lying around
+    (new / "logs").mkdir(parents=True)  # what the app creates next
+    if settings_saved:
+        Vault(new).update_settings({"theme": "kagit"})
+    assert "2 hesabınız" in take_over(new, old)
+    assert len(Vault(new).accounts()) == 2 and Vault(new).quota_history("a1")
+    assert sorted(os.listdir(new.parent)) == ["GSBPulse", "GSBPulseHardened"]
+
+
+def test_a_retry_never_overwrites_own_accounts(folders, monkeypatch):
+    new, old = folders
+    fill(old)
+    refuse_rename(monkeypatch, 5)
     assert take_over(new, old) == FAILED
-    assert os.listdir(new.parent) == ["GSBPulse"]
+    Vault(new).add_account("Benim", TCS[0], "yeni-sifre")
+    before = (new / "config.json").read_bytes()
+    assert take_over(new, old) == "" and (new / "config.json").read_bytes() == before
+    assert sorted(os.listdir(new.parent)) == ["GSBPulse", "GSBPulseHardened"]
+
+
+@pytest.mark.parametrize("name", ["config.json", "quota_history.json"])
+def test_a_file_over_the_size_limit_counts_as_damaged(folders, name):
+    new, old = folders
+    fill(old)
+    with (old / name).open("ab") as handle:
+        handle.write(b" " * (5 * 1024 * 1024))  # still valid JSON
+    message = take_over(new, old)
+    if name == "config.json":
+        assert message == FAILED and not new.exists()
+    else:
+        assert os.listdir(new) == ["config.json"]
 
 
 @pytest.mark.parametrize("prepare", [lambda old: old.rmdir(), lambda old: (old / "logs").mkdir()])
@@ -102,21 +148,9 @@ def test_nothing_to_take_over_says_nothing(folders, prepare):
     assert take_over(new, old) == "" and not new.exists()
 
 
-def test_the_saved_dns_state_stays_with_the_app_that_made_the_change(folders):
-    """Each app restores only what it changed itself.
-
-    With a copy, both would hold "put 9.9.9.9 back": the user restores it here, later picks something else, and
-    the uninstaller of the other app or ours would undo that choice. So `dns.json` stays in the old folder.
-    """
+def test_no_dns_state_is_taken_over(folders):
+    """This app restores only DNS changes it made itself."""
     new, old = folders
     fill(old)
-    (old / "dns.json").write_text(json.dumps({WIFI: ["9.9.9.9"]}), "utf-8")
-    system = FakeSystem({WIFI: "1.1.1.1,1.0.0.1"})  # set by the original app
+    (old / "dns.json").write_text(json.dumps({"x": ["9.9.9.9"]}), "utf-8")
     assert take_over(new, old) and not (new / "dns.json").exists()
-
-    ours = Dns(new / "dns.json", lambda: WIFI, system, sleep=lambda _: None)
-    assert ours.restore_all()["ok"] and system.commands == []  # our uninstaller has nothing to undo
-
-    theirs = Dns(old / "dns.json", lambda: WIFI, system, sleep=lambda _: None)
-    assert theirs.restore_all()["ok"] and system.static[WIFI] == "9.9.9.9" and len(system.commands) == 1
-    assert ours.restore_all()["ok"] and theirs.restore_all()["ok"] and len(system.commands) == 1

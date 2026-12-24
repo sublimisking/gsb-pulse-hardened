@@ -79,8 +79,9 @@ The installer, folders, mutex, show signal and Run value have their own names, s
 
 **Data.** `pulse/store/takeover.py` runs before anything creates `%APPDATA%\GSBPulseHardened`. If only
 `%APPDATA%\GSBPulse` exists, it copies `config.json` and `quota_history.json` into a temporary folder and
-renames that. Damaged files are skipped and the app starts empty. The old folder is only read. `dns.json` is not
-copied: each app restores only the DNS change it made itself, so no change is undone twice.
+renames that. A damaged config.json means an empty start; a damaged quota_history.json is only left out. A file
+over 5 MB counts as damaged. If the copy cannot be moved into place, the next start tries again, unless the new
+folder has accounts by then. The old folder is only read. This app restores only DNS changes it made itself.
 
 **Session.** Both apps would sign in to the same portal session. While the mutex of the original exists
 (`pulse/system/original.py`), Auto-Pilot starts nothing and the page says why. A click still connects.

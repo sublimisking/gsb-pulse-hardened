@@ -47,7 +47,7 @@ If it matches, choose "More info" and "Run anyway". A matching hash shows the do
 
 ### Coming from an older GSB Pulse
 
-This app installs next to the original GSB Pulse; it does not remove, upgrade or reconfigure it. If `%APPDATA%\GSBPulse` exists on the first start, your accounts, settings and quota history are copied once and the app tells you so. The old folder is only read, never deleted. The record of a DNS change made by the old app is not copied: that app still undoes its own change.
+This app installs next to the original GSB Pulse; it does not remove, upgrade or reconfigure it. If `%APPDATA%\GSBPulse` exists on the first start, your accounts, settings and quota history are copied once and the app tells you so. The old folder is only read, never deleted. If you changed DNS in the old app, this app does not undo it; set it back to Automatic there or in Windows network settings.
 
 Do not run both at the same time. While the original GSB Pulse is open, this app shows a warning and does not sign in by itself.
 
