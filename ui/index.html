@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="komuta" data-mode="advanced">
+<html lang="tr" data-theme="komuta" data-mode="simple">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark light" />
   <title>GSB Pulse</title>
@@ -9,7 +10,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Sidebar (hidden in Simple Mode) -->
+    <!-- Sidebar (advanced mode only) -->
     <aside class="sidebar" aria-label="Ana menü">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">
@@ -20,478 +21,368 @@
             <path d="M8.5 27.5h5.8l2.5-5.5 3.2 8.8 3.1-10.5 2.7 7.2h5.7" stroke="var(--accent-brass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <div class="brand-text">
-          <span class="brand-name">GSB PULSE</span>
-          <span class="brand-sub">AĞ KOMUTA PANELİ</span>
-        </div>
+        <span class="brand-name">GSB Pulse</span>
       </div>
 
-      <nav class="nav-list">
+      <nav class="nav-list" aria-label="Bölümler">
         <button type="button" class="nav-btn active" data-view="dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
-          <span>Genel Bakış</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span>Genel bakış</span>
         </button>
         <button type="button" class="nav-btn" data-view="modems">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="12" x2="18" y2="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
-          <span>Modem & Radar</span>
-          <span class="nav-pill mono" id="nav-modem-count">—</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="12" x2="18" y2="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+          <span>Modemler</span>
+          <span class="nav-pill num hidden" id="nav-modem-count"></span>
         </button>
         <button type="button" class="nav-btn" data-view="dns">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="6"/><rect x="2" y="14" width="20" height="6"/><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="6" cy="17" r="1" fill="currentColor"/></svg>
-          <span>DNS & Ağ</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="6"/><rect x="2" y="14" width="20" height="6"/><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="6" cy="17" r="1" fill="currentColor"/></svg>
+          <span>DNS ve testler</span>
         </button>
         <button type="button" class="nav-btn" data-view="accounts">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Hesaplar</span>
-          <span class="nav-pill mono" id="nav-account-count">0</span>
+          <span class="nav-pill num hidden" id="nav-account-count"></span>
         </button>
         <button type="button" class="nav-btn" data-view="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Ayarlar & Stil</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Ayarlar</span>
         </button>
         <button type="button" class="nav-btn" data-view="logs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          <span>Günlük</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Kayıtlar</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="autopilot-chip" id="sidebar-autopilot">
-          <span class="pulse-dot"></span>
-          <div class="chip-info">
-            <span class="chip-title">Auto-Pilot</span>
-            <span class="chip-sub" id="sidebar-autopilot-text">Aktif</span>
-          </div>
-          <label class="switch small" aria-label="Auto-Pilot aç/kapat">
-            <input type="checkbox" id="quick-autopilot-toggle" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
+        <label class="autopilot-chip" id="sidebar-autopilot" title="Bağlantı düşerse uygulama kendisi yeniden bağlanır">
+          <span class="chip-info">
+            <span class="chip-title">Otomatik bağlan</span>
+            <span class="chip-sub" id="sidebar-autopilot-text">Kontrol ediliyor…</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="quick-autopilot-toggle" checked aria-label="Otomatik bağlan" /><span class="slider"></span></span>
+        </label>
 
-        <button type="button" class="ghost-btn full" id="btn-open-portal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-          <span>Portal Sayfası</span>
+        <button type="button" class="ghost-btn full" id="btn-open-portal" title="GSB giriş sayfasını tarayıcıda açar">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Giriş sayfasını aç</span>
         </button>
       </div>
     </aside>
 
-    <!-- Main Area -->
     <main class="main-area">
-      <!-- Top Bar -->
       <header class="topbar">
         <div class="topbar-left">
-          <div class="simple-brand-inline" aria-hidden="true">GSB PULSE</div>
-          <h1 id="page-title">Genel Bakış</h1>
+          <div class="simple-brand-inline">GSB Pulse</div>
+          <h1 id="page-title">Genel bakış</h1>
           <span class="status-pill" id="global-status-pill">Kontrol ediliyor…</span>
         </div>
         <div class="topbar-right">
-          <!-- Mode Switcher: Sade vs Gelişmiş -->
-          <div class="mode-switch" role="group" aria-label="Arayüz modu">
-            <button type="button" class="mode-btn" data-ui-mode="simple" title="Basit ve sade görünüm (Ctrl+M)">Sade</button>
-            <button type="button" class="mode-btn active" data-ui-mode="advanced" title="Tüm araçlar ve detaylı görünüm (Ctrl+M)">Gelişmiş</button>
+          <div class="mode-switch" role="group" aria-label="Görünüm">
+            <button type="button" class="mode-btn" data-ui-mode="simple" title="Yalnızca gerekenleri gösterir (Ctrl+M)">Sade</button>
+            <button type="button" class="mode-btn" data-ui-mode="advanced" title="Bütün araçları gösterir (Ctrl+M)">Gelişmiş</button>
           </div>
 
-          <div class="active-acc-pill" id="topbar-account-pill" title="Aktif hesap">
-            <span class="acc-dot"></span>
-            <span id="topbar-account-name">Hesap seçilmedi</span>
-          </div>
-          <button type="button" class="icon-btn" id="btn-refresh" title="Şimdi yenile (Ctrl+R)" aria-label="Yenile">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <button type="button" class="active-acc-pill" id="topbar-account-pill" title="Kullanılan hesap. Hesapları açar.">
+            <span id="topbar-account-name">Hesap yok</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-refresh" title="Durumu ve kotayı yenile (Ctrl+R)" aria-label="Durumu ve kotayı yenile">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           </button>
         </div>
       </header>
 
-      <!-- Legacy Import Banner -->
       <section class="import-banner hidden" id="legacy-import-banner">
-        <div class="import-banner-content">
-          <div class="import-tag">AKTARIM</div>
-          <div>
-            <strong>Bilgisayarınızda eski GSB hesap dosyaları bulundu</strong>
-            <p id="legacy-import-desc">Mevcut config.ini dosyalarınızı tek tıkla şifreli kasaya aktarabilirsiniz.</p>
-          </div>
+        <div>
+          <strong>Bu bilgisayarda eski bir GSB hesabı bulundu</strong>
+          <p id="legacy-import-desc">Tek tıkla buraya alabilirsiniz.</p>
         </div>
-        <button type="button" class="primary-btn sm" id="btn-import-legacy-banner">İçe Aktar</button>
+        <button type="button" class="primary-btn" id="btn-import-legacy-banner">Hesabı al</button>
       </section>
 
-      <!-- ══════════════════════════════════════════════════════════════════ -->
-      <!-- SIMPLE MODE WORKSPACE (Clean, zero-jargon single screen)          -->
-      <!-- ══════════════════════════════════════════════════════════════════ -->
-      <section class="simple-workspace" id="simple-workspace" aria-label="Sade arayüz">
+      <!-- SIMPLE MODE -->
+      <section class="simple-workspace" id="simple-workspace" aria-label="Sade görünüm">
         <div class="simple-shell">
-          <article class="panel simple-hero" id="simple-hero">
-            <div class="simple-status-line">
-              <span class="hero-beacon" id="simple-beacon"></span>
-              <div>
-                <h2 id="simple-title">Bağlantı Kontrol Ediliyor…</h2>
-                <p id="simple-sub" class="muted">Durum sorgulanıyor</p>
+          <article class="panel" id="simple-hero">
+            <div class="status-block" id="simple-status">
+              <div class="status-line">
+                <span class="tone-icon" id="simple-icon" aria-hidden="true">…</span>
+                <div class="status-text" aria-live="polite">
+                  <h2 id="simple-title">Bağlantı kontrol ediliyor…</h2>
+                  <p id="simple-sub">Bu birkaç saniye sürer.</p>
+                </div>
+              </div>
+              <div class="status-actions">
+                <button type="button" class="connect-hero-btn" id="btn-simple-connect" disabled>
+                  <span class="btn-spinner hidden" id="simple-spinner" aria-hidden="true"></span>
+                  <span id="simple-btn-label">Bekleyin…</span>
+                </button>
+                <button type="button" class="danger-ghost-btn hidden" id="btn-simple-disconnect">Oturumu kapat</button>
+                <button type="button" class="link-btn hidden" id="btn-simple-alt"></button>
               </div>
             </div>
 
-            <!-- Subtle unobtrusive diagnostic disclosure -->
+            <div class="callout hidden" id="simple-dns-callout">
+              <div>
+                <strong>Kotanız özel DNS yüzünden görünmüyor olabilir</strong>
+                <span>Özel DNS açıkken giriş sayfası bulunamayabilir. Kapatırken Windows izin isteyebilir.</span>
+              </div>
+              <button type="button" class="secondary-btn" id="btn-simple-see-quota">DNS'i kapat ve kotayı göster</button>
+            </div>
+
+            <div class="simple-quota-box" id="simple-quota-box">
+              <div class="simple-quota-line">
+                <strong class="simple-quota-big num" id="simple-quota-text">Kota bilgisi henüz yok</strong>
+                <span class="num" id="simple-quota-share"></span>
+              </div>
+              <div class="meter-track lg" aria-hidden="true"><div class="meter-fill" id="simple-quota-bar" style="width:0%"></div></div>
+              <div class="simple-quota-line small">
+                <span id="simple-quota-days">Bağlandığınızda burada görünür.</span>
+                <span class="num" id="simple-quota-daily"></span>
+              </div>
+              <div class="low-note hidden" id="simple-low-note"></div>
+            </div>
+
             <details class="hint-disclosure hidden" id="simple-hints-box">
-              <summary>Neden erişilemiyor olabilir?</summary>
+              <summary>Olası nedenler</summary>
               <ul id="simple-hints-list"></ul>
             </details>
+          </article>
 
-            <!-- Yielded to other device calm notice (prevents PC/Phone ping-pong) -->
-            <div class="dns-quota-callout hidden" id="simple-yield-callout">
-              <div>
-                <strong>Oturum başka cihazda — Auto-Pilot beklemede</strong>
-                <span class="muted" id="simple-yield-desc">Paslaşmayı önlemek için arka plan bağlantısı duraklatıldı.</span>
-              </div>
-              <button type="button" class="secondary-btn sm" id="btn-simple-takeover">Bu Cihaza Geç</button>
-            </div>
-
-            <!-- DNS -> Quota recovery bar (shown when DNS blocks portal/quota) -->
-            <div class="dns-quota-callout hidden" id="simple-dns-callout">
-              <div>
-                <strong>Kota DNS yüzünden görünmüyor olabilir</strong>
-                <span class="muted">Özel DNS kapatılıp yurt DNS'ine geçilerek kotanız getirilebilir.</span>
-              </div>
-              <button type="button" class="secondary-btn sm" id="btn-simple-see-quota">DNS'i Kapat ve Kotayı Gör</button>
-            </div>
-
-            <!-- Simple Quota Bar -->
-            <div class="simple-quota-box">
-              <div class="simple-quota-head">
-                <span>Kalan Genel Kota</span>
-                <strong class="mono" id="simple-quota-text">—</strong>
-              </div>
-              <div class="meter-track lg">
-                <div class="meter-fill" id="simple-quota-bar" style="width:0%"></div>
-              </div>
-              <div class="simple-quota-foot">
-                <span id="simple-quota-days">Kalan süre: —</span>
-                <span id="simple-quota-daily" class="mono">Günlük: —</span>
-              </div>
-            </div>
-
-            <!-- Big Action Buttons -->
-            <div class="simple-actions">
-              <button type="button" class="connect-hero-btn full" id="btn-simple-connect">
-                <span class="btn-spinner hidden" id="simple-spinner"></span>
-                <span id="simple-btn-label">Tek Tıkla Bağlan</span>
-              </button>
-              <button type="button" class="danger-ghost-btn full hidden" id="btn-simple-disconnect">
-                Oturumu Kapat
-              </button>
+          <article class="panel account-panel" id="simple-account-card">
+            <label for="simple-account-select"><strong>Hesabım</strong></label>
+            <div class="account-line">
+              <select class="select-input" id="simple-account-select"></select>
+              <button type="button" class="secondary-btn hidden" id="btn-simple-edit-acc">Düzenle</button>
+              <button type="button" class="secondary-btn" id="btn-simple-add-acc">Hesap ekle</button>
             </div>
           </article>
 
-          <article class="panel simple-controls">
-            <div class="simple-row">
-              <div>
-                <strong>Aktif Hesap</strong>
-                <span class="muted">Giriş için kullanılacak hesap</span>
-              </div>
-              <div class="inline-group">
-                <select class="select-input" id="simple-account-select"></select>
-                <button type="button" class="secondary-btn sm" id="btn-simple-add-acc">+ Ekle</button>
-              </div>
+          <div class="simple-foot" id="simple-help">
+            <button type="button" class="ghost-btn" id="btn-simple-more" aria-expanded="false" aria-controls="simple-more">Diğer seçenekler</button>
+            <div class="btn-row">
+              <button type="button" class="link-btn" data-tour>Nasıl kullanılır?</button>
+              <button type="button" class="link-btn" data-log-file>Kayıt dosyasını göster</button>
             </div>
+          </div>
 
-            <div class="simple-row">
-              <div>
-                <strong>Başka cihaz bağlıysa</strong>
-                <span class="muted">Telefonunuz veya başka PC açıksa ne yapılsın?</span>
-              </div>
-              <div class="segmented" role="radiogroup">
-                <button type="button" class="seg-btn" data-policy="ask">Bana Sor</button>
-                <button type="button" class="seg-btn" data-policy="auto">Otomatik At</button>
-                <button type="button" class="seg-btn" data-policy="never">Dokunma</button>
-              </div>
-            </div>
-
-            <div class="simple-row">
-              <div>
-                <strong>Otomatik Yeniden Bağlan</strong>
-                <span class="muted">Bağlantı düşerse arka planda kendisi bağlanır</span>
-              </div>
-              <label class="switch"><input type="checkbox" id="simple-autopilot-toggle" /><span class="slider"></span></label>
-            </div>
-
-            <div class="simple-row">
-              <div>
-                <strong>Cloudflare WARP</strong>
-                <span class="muted" id="simple-warp-status">Kapalı</span>
-              </div>
-              <button type="button" class="secondary-btn sm" id="btn-simple-warp">Aç</button>
+          <article class="panel hidden" id="simple-more">
+            <div class="setting-list">
+                <div class="setting-row wrap">
+                  <span class="row-text"><strong>Başka cihaz bağlıysa</strong><span>Aynı anda tek cihaz internete girebilir. Bağlan'a bastığınızda telefonunuz bağlıysa ne yapılsın?</span></span>
+                  <div class="segmented" role="group" aria-label="Başka cihaz bağlıysa">
+                  <button type="button" class="seg-btn" data-policy="ask">Bana sor</button>
+                  <button type="button" class="seg-btn" data-policy="auto">Sormadan geç</button>
+                  <button type="button" class="seg-btn" data-policy="never">Dokunma</button>
+                </div>
+                </div>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Otomatik bağlan</strong><span>Bağlantı düşerse uygulama kendisi yeniden bağlanır. Başka cihazın bağlantısını hiç kesmez.</span></span>
+                  <span class="switch"><input type="checkbox" id="simple-autopilot-toggle" /><span class="slider"></span></span>
+                </label>
+                <div class="setting-row">
+                  <span class="row-text"><strong>Cloudflare WARP: <span id="simple-warp-status">Kapalı</span></strong><span>İnternet trafiğinizi şifreleyen ayrı bir program. Kullanmak zorunda değilsiniz.</span></span>
+                  <button type="button" class="secondary-btn" id="btn-simple-warp">Aç</button>
+                </div>
             </div>
           </article>
         </div>
       </section>
 
-      <!-- ══════════════════════════════════════════════════════════════════ -->
-      <!-- ADVANCED MODE VIEWS                                               -->
-      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- ADVANCED MODE -->
       <div class="advanced-workspace" id="advanced-workspace">
-        <!-- VIEW 1: DASHBOARD -->
+        <!-- 1: OVERVIEW -->
         <section class="view active" id="view-dashboard">
-          <div class="panel hero-card corner-frame" id="hero-card">
-            <div class="hero-left">
-              <div class="hero-status-row">
-                <span class="hero-beacon" id="hero-beacon"></span>
-                <div>
-                  <h2 class="hero-title" id="hero-title">Bağlantı Durumu Kontrol Ediliyor…</h2>
-                  <p class="hero-sub" id="hero-sub">wifi.gsb.gov.tr ve internet erişimi sorgulanıyor</p>
+          <div class="panel hero-card" id="hero-card">
+            <div class="status-block" id="hero-status">
+              <div class="status-line">
+                <span class="tone-icon" id="hero-icon" aria-hidden="true">…</span>
+                <div class="status-text" aria-live="polite">
+                  <h2 id="hero-title">Bağlantı kontrol ediliyor…</h2>
+                  <p id="hero-sub">Bu birkaç saniye sürer.</p>
                 </div>
               </div>
-
-              <!-- Subtle unobtrusive diagnostic disclosure -->
-              <details class="hint-disclosure hidden" id="portal-hints-box">
-                <summary>Olası nedenler & ipuçları</summary>
-                <ul id="portal-hints-list"></ul>
-              </details>
-
-              <div class="dns-quota-callout hidden" id="portal-yield-callout">
-                <div>
-                  <strong>Oturum başka cihazda — Auto-Pilot beklemede</strong>
-                  <span class="muted" id="portal-yield-desc">Paslaşmayı önlemek için arka plan bağlantısı duraklatıldı.</span>
-                </div>
-                <button type="button" class="secondary-btn sm" id="btn-portal-takeover">Bu Bilgisayara Geç</button>
-              </div>
-
-              <div class="dns-quota-callout hidden" id="portal-dns-callout">
-                <div>
-                  <strong>Kota / Portal DNS nedeniyle gizlenmiş olabilir</strong>
-                  <span class="muted" id="portal-dns-callout-desc">Aktif DNS wifi.gsb.gov.tr adresini çözümleyemiyor.</span>
-                </div>
-                <button type="button" class="secondary-btn sm" id="btn-portal-see-quota">DNS'i Kapat ve Kotayı Gör</button>
-              </div>
-
-              <div class="hero-meta-grid">
-                <div class="meta-chip">
-                  <span class="meta-lbl">KULLANICI</span>
-                  <span class="meta-val" id="meta-owner">—</span>
-                </div>
-                <div class="meta-chip">
-                  <span class="meta-lbl">OTURUM SÜRESİ</span>
-                  <span class="meta-val mono" id="meta-session-time">—</span>
-                </div>
-                <div class="meta-chip">
-                  <span class="meta-lbl">GİRİŞ ZAMANI</span>
-                  <span class="meta-val mono" id="meta-login-time">—</span>
-                </div>
-                <div class="meta-chip">
-                  <span class="meta-lbl">GECİKME / ÇIKIŞ ZAMANLAYICI</span>
-                  <span class="meta-val mono" id="meta-latency">—</span>
-                </div>
+              <div class="status-actions">
+                <button type="button" class="connect-hero-btn" id="btn-hero-connect" disabled>
+                  <span class="btn-spinner hidden" id="hero-spinner" aria-hidden="true"></span>
+                  <span id="hero-btn-label">Bekleyin…</span>
+                </button>
+                <button type="button" class="danger-ghost-btn hidden" id="btn-hero-disconnect">Oturumu kapat</button>
+                <button type="button" class="link-btn hidden" id="btn-hero-alt"></button>
               </div>
             </div>
 
-            <div class="hero-actions">
-              <button type="button" class="connect-hero-btn" id="btn-hero-connect">
-                <span class="btn-spinner hidden" id="hero-spinner"></span>
-                <svg id="hero-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
-                <span id="hero-btn-label">Tek Tıkla Bağlan</span>
-              </button>
-              <button type="button" class="danger-ghost-btn hidden" id="btn-hero-disconnect">
-                Oturumu Sonlandır
-              </button>
+            <div class="callout hidden" id="hero-dns-callout">
+              <div>
+                <strong>Kotanız özel DNS yüzünden görünmüyor olabilir</strong>
+                <span>Özel DNS açıkken giriş sayfası bulunamayabilir. Kapatırken Windows izin isteyebilir.</span>
+              </div>
+              <button type="button" class="secondary-btn" id="btn-hero-see-quota">DNS'i kapat ve kotayı göster</button>
             </div>
+
+            <details class="hint-disclosure hidden" id="portal-hints-box">
+              <summary>Olası nedenler</summary>
+              <ul id="portal-hints-list"></ul>
+            </details>
           </div>
 
-          <!-- Tactical Policy & Auto-Logout Bar -->
-          <div class="toolbar-strip">
-            <div class="strip-group">
-              <span class="strip-lbl">BAŞKA CİHAZ BAĞLIYSA</span>
-              <div class="segmented" role="radiogroup" aria-label="Başka cihaz bağlıysa politika">
-                <button type="button" class="seg-btn active" data-policy="ask">Bana Sor</button>
-                <button type="button" class="seg-btn" data-policy="auto">Otomatik At</button>
-                <button type="button" class="seg-btn" data-policy="never">Bildir</button>
-              </div>
-            </div>
-            <div class="strip-group">
-              <span class="strip-lbl">YOĞUN SAAT</span>
-              <label class="switch small" title="Akşam yoğunluğunda paralel kapı açma ve ViewState atlama"><input type="checkbox" data-setting="peak_hour_mode" /><span class="slider"></span></label>
-            </div>
-            <div class="strip-group">
-              <span class="strip-lbl">OTOMATİK ÇIKIŞ</span>
-              <div class="timer-pills" id="auto-logout-controls">
-                <button type="button" class="mini-btn" data-timer="30">30d</button>
-                <button type="button" class="mini-btn" data-timer="60">1s</button>
-                <button type="button" class="mini-btn" data-timer="120">2s</button>
-                <button type="button" class="mini-btn danger hidden" id="btn-cancel-timer">İptal</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bento Grid -->
           <div class="bento-grid">
-            <!-- Primary Quota -->
-            <article class="panel quota-card">
+            <article class="panel quota-card" id="primary-quota-card">
               <div class="card-head">
                 <div>
-                  <h3 id="primary-pkg-title">GENEL KOTA</h3>
-                  <span class="card-sub" id="primary-pkg-dates">Dönem bilgisi bekleniyor</span>
+                  <h3 id="primary-pkg-title">Genel kota</h3>
+                  <span class="card-sub" id="primary-pkg-dates">Bağlandığınızda burada görünür</span>
                 </div>
-                <span class="badge olive mono" id="primary-pkg-pct">—%</span>
+                <span class="badge num" id="primary-pkg-pct">—</span>
               </div>
               <div class="quota-body">
                 <div class="ring-wrap">
-                  <svg class="quota-ring" viewBox="0 0 140 140">
+                  <svg aria-hidden="true" class="quota-ring" viewBox="0 0 140 140">
                     <circle class="ring-bg" cx="70" cy="70" r="56" />
                     <circle class="ring-fg" id="primary-ring-fg" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86" />
                   </svg>
                   <div class="ring-center">
-                    <span class="ring-big mono" id="primary-rem-gb">—</span>
-                    <span class="ring-unit">GB KALAN</span>
+                    <span class="ring-big num" id="primary-rem-gb">—</span>
+                    <span class="ring-unit">GB kaldı</span>
                   </div>
                 </div>
                 <div class="quota-stats">
-                  <div class="q-stat">
-                    <span class="q-lbl">Toplam Kota</span>
-                    <strong class="mono" id="primary-total-gb">—</strong>
-                  </div>
-                  <div class="q-stat">
-                    <span class="q-lbl">Kullanılan</span>
-                    <strong class="mono" id="primary-used-gb">—</strong>
-                  </div>
-                  <div class="q-stat">
-                    <span class="q-lbl">Günlük Güvenli Bütçe</span>
-                    <strong class="mono accent-brass" id="primary-daily-gb">—</strong>
-                  </div>
-                  <div class="q-stat">
-                    <span class="q-lbl">Kalan Süre</span>
-                    <strong class="mono" id="primary-rem-time">—</strong>
-                  </div>
+                  <div class="q-stat"><span class="q-lbl">Toplam</span><strong class="num" id="primary-total-gb">—</strong></div>
+                  <div class="q-stat"><span class="q-lbl">Kullanılan</span><strong class="num" id="primary-used-gb">—</strong></div>
+                  <div class="q-stat"><span class="q-lbl">Günde yaklaşık</span><strong class="num" id="primary-daily-gb">—</strong></div>
+                  <div class="q-stat"><span class="q-lbl">Dönemin bitmesine</span><strong class="num" id="primary-rem-time">—</strong></div>
                 </div>
               </div>
-              <div class="quota-foot-note hidden" id="low-quota-note"></div>
+              <div class="low-note hidden" id="low-quota-note"></div>
             </article>
 
-            <!-- Social Quota -->
-            <article class="panel quota-card">
+            <article class="panel quota-card" id="social-quota-card">
               <div class="card-head">
                 <div>
-                  <h3 id="social-pkg-title">SOSYAL MEDYA KOTASI</h3>
-                  <span class="card-sub" id="social-pkg-dates">Paket bilgisi bekleniyor</span>
+                  <h3 id="social-pkg-title">Sosyal medya kotası</h3>
+                  <span class="card-sub" id="social-pkg-dates">Bağlandığınızda burada görünür</span>
                 </div>
-                <span class="badge steel mono" id="social-pkg-pct">—%</span>
+                <span class="badge num" id="social-pkg-pct">—</span>
               </div>
               <div class="quota-body">
                 <div class="ring-wrap">
-                  <svg class="quota-ring" viewBox="0 0 140 140">
+                  <svg aria-hidden="true" class="quota-ring" viewBox="0 0 140 140">
                     <circle class="ring-bg" cx="70" cy="70" r="56" />
                     <circle class="ring-fg steel" id="social-ring-fg" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86" />
                   </svg>
                   <div class="ring-center">
-                    <span class="ring-big mono" id="social-rem-gb">—</span>
-                    <span class="ring-unit">GB KALAN</span>
+                    <span class="ring-big num" id="social-rem-gb">—</span>
+                    <span class="ring-unit">GB kaldı</span>
                   </div>
                 </div>
                 <div class="quota-stats">
-                  <div class="q-stat">
-                    <span class="q-lbl">Toplam Paket</span>
-                    <strong class="mono" id="social-total-gb">—</strong>
-                  </div>
-                  <div class="q-stat">
-                    <span class="q-lbl">Kullanılan</span>
-                    <strong class="mono" id="social-used-gb">—</strong>
-                  </div>
-                  <div class="q-stat">
-                    <span class="q-lbl">Bugün Harcanan</span>
-                    <strong class="mono" id="quota-today-used">—</strong>
-                  </div>
-                  <div class="q-stat">
-                    <span class="q-lbl">Son Eşitleme</span>
-                    <strong class="mono" id="quota-last-sync">—</strong>
-                  </div>
+                  <div class="q-stat"><span class="q-lbl">Toplam</span><strong class="num" id="social-total-gb">—</strong></div>
+                  <div class="q-stat"><span class="q-lbl">Kullanılan</span><strong class="num" id="social-used-gb">—</strong></div>
+                  <div class="q-stat"><span class="q-lbl">Bugün harcanan (genel)</span><strong class="num" id="quota-today-used">—</strong></div>
+                  <div class="q-stat"><span class="q-lbl">Son güncelleme</span><strong class="num" id="quota-last-sync">—</strong></div>
                 </div>
               </div>
             </article>
 
-            <!-- Live Speed -->
-            <article class="panel speed-card">
+            <article class="panel">
+              <h3>Bağlantı bilgileri</h3>
+              <dl class="facts">
+                <div><dt>Giriş yapan</dt><dd id="meta-owner">—</dd></div>
+                <div><dt>Giriş saati</dt><dd class="num" id="meta-login-time">—</dd></div>
+                <div><dt>Oturum süresi</dt><dd class="num" id="meta-session-time">—</dd></div>
+                <div><dt title="Bir isteğin gidip dönme süresi; düşük olması iyidir">Tepki süresi</dt><dd class="num" id="meta-latency">—</dd></div>
+              </dl>
+              <div class="divider"></div>
+              <div class="control-row">
+                <span class="row-text"><strong id="wifi-ssid">Wi-Fi aranıyor…</strong><span id="wifi-details">Sinyal bilgisi alınıyor</span></span>
+                <button type="button" class="secondary-btn" id="btn-goto-modems">Modem seç</button>
+              </div>
+              <div class="divider"></div>
+              <div class="control-row">
+                <span class="row-text"><strong>Cloudflare WARP: <span id="warp-badge">Kapalı</span></strong><span>İnternet trafiğinizi şifreleyen ayrı bir program.</span></span>
+                <button type="button" class="secondary-btn" id="btn-toggle-warp">Aç</button>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h3>Bağlantı seçenekleri</h3>
+              <div class="setting-list">
+                <div class="setting-row wrap">
+                  <span class="row-text"><strong>Başka cihaz bağlıysa</strong><span>Aynı anda tek cihaz internete girebilir.</span></span>
+                  <div class="segmented" role="group" aria-label="Başka cihaz bağlıysa">
+                  <button type="button" class="seg-btn" data-policy="ask">Bana sor</button>
+                  <button type="button" class="seg-btn" data-policy="auto">Sormadan geç</button>
+                  <button type="button" class="seg-btn" data-policy="never">Dokunma</button>
+                </div>
+                </div>
+                <div class="setting-row wrap">
+                  <span class="row-text"><strong>Oturumu belli bir süre sonra kapat</strong><span id="logout-countdown">Zamanlayıcı kapalı</span></span>
+                  <div class="timer-pills" id="auto-logout-controls">
+                    <button type="button" class="secondary-btn" data-timer="30">30 dk</button>
+                    <button type="button" class="secondary-btn" data-timer="60">1 saat</button>
+                    <button type="button" class="secondary-btn" data-timer="120">2 saat</button>
+                    <button type="button" class="danger-ghost-btn hidden" id="btn-cancel-timer">İptal et</button>
+                  </div>
+                </div>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Yoğun saat modu</strong><span>Akşam giriş sayfası yavaşladığında daha ısrarlı dener.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="peak_hour_mode" /><span class="slider"></span></span>
+                </label>
+              </div>
+            </article>
+
+            <article class="panel wide">
               <div class="card-head">
                 <div>
-                  <h3>CANLI AĞ TRAFİĞİ</h3>
-                  <span class="card-sub">Anlık indirme / yükleme</span>
+                  <h3>Şu anki internet kullanımı</h3>
+                  <span class="card-sub num" id="bw-session-total">Bu oturumda: 0,0 MB</span>
                 </div>
-                <div class="btn-row">
-                  <span class="mono session-xfer" id="bw-session-total">Oturum: 0.0 MB</span>
-                  <button type="button" class="secondary-btn sm" id="btn-speed-test" title="İnternet hızını ölç (~1-5 MB kullanır)">Hız Testi</button>
-                </div>
+                <button type="button" class="secondary-btn" id="btn-speed-test" title="En fazla yaklaşık 10 MB kullanır">Hızı ölç</button>
               </div>
               <div class="speed-metrics">
-                <div class="speed-box dl">
-                  <span class="speed-dir">↓ İNDİRME</span>
-                  <span class="speed-val mono" id="bw-rx">0 KB/s</span>
-                </div>
-                <div class="speed-box ul">
-                  <span class="speed-dir">↑ YÜKLEME</span>
-                  <span class="speed-val mono" id="bw-tx">0 KB/s</span>
-                </div>
-              </div>
-              <div class="sparkline-box">
-                <svg id="sparkline-svg" viewBox="0 0 320 68" preserveAspectRatio="none">
+                <div class="speed-box dl"><span class="speed-dir">↓ İndirme</span><span class="speed-val num" id="bw-rx">0 KB/s</span></div>
+                <div class="speed-box ul"><span class="speed-dir">↑ Yükleme</span><span class="speed-val num" id="bw-tx">0 KB/s</span></div>
+                <div class="sparkline-box">
+                  <svg aria-hidden="true" id="sparkline-svg" viewBox="0 0 320 68" preserveAspectRatio="none">
                   <line x1="0" y1="34" x2="320" y2="34" stroke="var(--border)" stroke-dasharray="3 4" />
                   <path id="spark-area" fill="var(--accent-olive-soft)" d="" />
                   <path id="spark-line" fill="none" stroke="var(--accent-olive)" stroke-width="2" d="" />
                 </svg>
+                </div>
               </div>
               <div class="speedtest-strip hidden" id="speedtest-strip">
-                <div class="st-cell"><span>↓ Test DL</span><strong class="mono" id="st-dl">—</strong></div>
-                <div class="st-cell"><span>↑ Test UL</span><strong class="mono" id="st-ul">—</strong></div>
-                <div class="st-cell"><span>Ping</span><strong class="mono" id="st-ping">—</strong></div>
-              </div>
-            </article>
-
-            <!-- Wi-Fi & WARP -->
-            <article class="panel control-card">
-              <div class="control-row">
-                <div class="ctrl-icon wifi-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-                </div>
-                <div class="ctrl-info">
-                  <div class="ctrl-title" id="wifi-ssid">Wi-Fi taranıyor…</div>
-                  <div class="ctrl-sub" id="wifi-details">Sinyal ve hız bilgisi alınıyor</div>
-                </div>
-                <button type="button" class="secondary-btn sm" id="btn-goto-modems">Modem Seç</button>
-              </div>
-
-              <div class="divider"></div>
-
-              <div class="control-row">
-                <div class="ctrl-icon warp-icon" id="warp-icon-box">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </div>
-                <div class="ctrl-info">
-                  <div class="ctrl-title">Cloudflare WARP <span class="mini-tag" id="warp-badge">Kapalı</span></div>
-                  <div class="ctrl-sub">Hız kısıtlaması (DPI) aşımı ve şifreli tünel</div>
-                </div>
-                <button type="button" class="secondary-btn sm" id="btn-toggle-warp">Aç</button>
+                <div class="st-cell"><span>Ölçülen indirme</span><strong class="num" id="st-dl">—</strong></div>
+                <div class="st-cell"><span>Ölçülen yükleme</span><strong class="num" id="st-ul">—</strong></div>
+                <div class="st-cell"><span>Tepki süresi</span><strong class="num" id="st-ping">—</strong></div>
               </div>
             </article>
           </div>
         </section>
 
-        <!-- VIEW 2: MODEMS & RADAR MINI-MAP -->
+        <!-- 2: MODEMS -->
         <section class="view" id="view-modems">
           <div class="section-header">
             <div>
-              <h2>Çevredeki Modemler & Sinyal Radarı</h2>
-              <p class="muted">Erişim noktalarını sinyal gücü, 5 GHz desteği, bağlı kişi sayısı ve kanal yoğunluğuna göre karşılaştırıp doğrudan seçebilirsiniz.</p>
+              <h2>Yakındaki modemler</h2>
+              <p class="muted">Yurtta birden çok modem vardır. İnternet yavaşsa daha yüksek puanlı bir modeme geçin; puan sinyale, hıza ve kalabalığa göre 1-100 arasıdır.</p>
             </div>
             <div class="btn-row">
-              <div class="segmented" id="modem-filter-group">
-                <button type="button" class="seg-btn active" data-mfilter="gsb">Sadece GSB</button>
-                <button type="button" class="seg-btn" data-mfilter="all">Tümü</button>
-                <button type="button" class="seg-btn" data-mfilter="5g">5 GHz</button>
+              <div class="segmented" id="modem-filter-group" role="group" aria-label="Hangi modemler gösterilsin">
+                <button type="button" class="seg-btn active" aria-pressed="true" data-mfilter="gsb">Yalnızca GSB</button>
+                <button type="button" class="seg-btn" aria-pressed="false" data-mfilter="all">Tümü</button>
+                <button type="button" class="seg-btn" aria-pressed="false" data-mfilter="5g" title="Daha hızlı ama daha kısa menzilli olanlar">5 GHz</button>
               </div>
-              <button type="button" class="primary-btn" id="btn-scan-modems">Aktif Tara</button>
+              <button type="button" class="primary-btn" id="btn-scan-modems">Yeniden tara</button>
             </div>
           </div>
 
           <div class="modem-layout">
-            <!-- Tactical Radar Mini-Map -->
-            <article class="panel radar-panel corner-frame">
+            <article class="panel radar-panel">
               <div class="card-head">
                 <div>
-                  <h3>SİNYAL RADAR HARİTASI</h3>
-                  <span class="card-sub">Merkeze yakınlık = daha güçlü sinyal</span>
+                  <h3>Sinyal haritası</h3>
+                  <span class="card-sub">Ortaya yakın olan daha güçlü. Yönler gerçek yönü göstermez.</span>
                 </div>
-                <span class="mini-tag mono" id="radar-count-tag">0 AP</span>
+                <span class="mini-tag num" id="radar-count-tag">0</span>
               </div>
               <div class="radar-stage">
                 <svg id="radar-svg" viewBox="-120 -120 240 240" aria-label="Modem sinyal radarı">
@@ -522,404 +413,348 @@
                 </svg>
               </div>
               <div class="radar-legend">
-                <span><i class="leg-dot rec"></i> Önerilen</span>
-                <span><i class="leg-dot g5"></i> 5 GHz</span>
-                <span><i class="leg-dot g24"></i> 2.4 GHz</span>
-                <span><i class="leg-dot cur"></i> Bağlı</span>
+                <span><i class="leg-dot rec"></i>Önerilen (büyük)</span>
+                <span><i class="leg-dot g5"></i>5 GHz</span>
+                <span><i class="leg-dot g24"></i>2.4 GHz</span>
+                <span><i class="leg-dot cur"></i>Bağlı (kesik halka)</span>
               </div>
-              <!-- Selected Modem Inspector -->
               <div class="selected-ap-box" id="selected-ap-box">
                 <span class="muted">Haritadan veya listeden bir modem seçin.</span>
               </div>
             </article>
 
-            <!-- Structured Modem List -->
             <article class="panel modem-list-panel">
               <div class="card-head">
                 <div>
-                  <h3>ERİŞİM NOKTALARI</h3>
-                  <span class="card-sub" id="modem-best-banner">En iyi modem hesaplanıyor…</span>
+                  <h3>Modem listesi</h3>
+                  <span class="card-sub" id="modem-best-banner">Henüz tarama yapılmadı</span>
                 </div>
-                <button type="button" class="secondary-btn sm hidden" id="btn-connect-best-modem">En İyisine Bağlan</button>
+                <button type="button" class="secondary-btn hidden" id="btn-connect-best-modem">Önerilene bağlan</button>
               </div>
               <div class="modem-list" id="modem-list">
-                <div class="empty-box">Modemleri listelemek için <strong>Aktif Tara</strong> butonuna basın.</div>
+                <div class="empty-box">Yakındaki modemleri görmek için <strong>Yeniden tara</strong> düğmesine basın.</div>
               </div>
             </article>
           </div>
         </section>
 
-        <!-- VIEW 3: DNS & NETWORK TOOLS -->
+        <!-- 3: DNS AND TESTS -->
         <section class="view" id="view-dns">
           <div class="section-header">
             <div>
-              <h2>DNS Yönetimi & Ağ Teşhisi</h2>
-              <p class="muted">DNS değişimi Windows Yönetici İzni (UAC) gerektirir; izin penceresini onaylayarak tek tıkla değiştirebilirsiniz.</p>
+              <h2>DNS ve ağ testleri</h2>
+              <p class="muted">DNS, yazdığınız site adının adresini bulan servistir. Bir sorununuz yoksa değiştirmeniz gerekmez. Değiştirirken Windows sizden izin ister.</p>
             </div>
+          </div>
+
+          <div class="panel">
+            <label class="setting-row flat">
+              <span class="row-text"><strong>Özel DNS kullan</strong><span id="dns-master-desc">Kapalıyken yurdun kendi DNS'i kullanılır. Kotanızı görmek için kapalı tutun.</span></span>
+              <span class="switch"><input type="checkbox" id="dns-master-toggle" /><span class="slider"></span></span>
+            </label>
             <div class="btn-row">
-              <button type="button" class="secondary-btn hidden" id="btn-relaunch-admin">Yönetici Olarak Aç</button>
-              <button type="button" class="secondary-btn" id="btn-flush-dns">DNS Önbelleğini Temizle</button>
-              <button type="button" class="primary-btn" id="btn-benchmark-dns">DNS Hız Testi Yap</button>
+              <button type="button" class="secondary-btn hidden" id="btn-dns-see-quota">DNS'i kapat ve kotayı göster</button>
+              <button type="button" class="secondary-btn" id="btn-flush-dns" title="Bir site açılmıyorsa işe yarayabilir">DNS önbelleğini temizle</button>
+              <button type="button" class="secondary-btn hidden" id="btn-relaunch-admin" title="Her DNS değişikliğinde ayrı izin sorulmaz">Yönetici olarak aç</button>
             </div>
+            <dl class="facts four">
+              <div><dt>Ağ bağdaştırıcısı</dt><dd id="dns-iface">Wi-Fi</dd></div>
+              <div><dt>DNS ayarı</dt><dd id="dns-mode">—</dd></div>
+              <div><dt>Kullanılan sunucular</dt><dd class="num" id="dns-servers">—</dd></div>
+              <div><dt>GSB giriş sayfası</dt><dd class="num" id="dns-gsb-ip">Henüz denenmedi</dd></div>
+            </dl>
           </div>
 
-          <!-- Master DNS On/Off Toggle Bar -->
-          <div class="panel dns-toggle-bar">
-            <div class="dns-toggle-info">
-              <div>
-                <strong>Özel DNS Kullan (Kapa / Aç)</strong>
-                <span class="muted" id="dns-master-desc">Kapalı olduğunda özel DNS kullanılmaz (Otomatik / Yurt DNS) — GSB kotasını görmek için kapalı tutun.</span>
-              </div>
-            </div>
-            <div class="btn-row">
-              <button type="button" class="secondary-btn sm" id="btn-dns-see-quota">DNS'i Kapat ve Kotayı Gör</button>
-              <label class="switch" aria-label="Özel DNS aç/kapat"><input type="checkbox" id="dns-master-toggle" /><span class="slider"></span></label>
-            </div>
+          <div class="section-header sub">
+            <h3>Hazır DNS seçenekleri</h3>
+            <button type="button" class="secondary-btn" id="btn-benchmark-dns">Hızlarını karşılaştır</button>
           </div>
-
-          <!-- Active DNS Status Strip -->
-          <div class="panel dns-status-card">
-            <div class="dns-active-grid">
-              <div class="meta-chip">
-                <span class="meta-lbl">AĞ BAĞDAŞTIRICISI</span>
-                <span class="meta-val" id="dns-iface">Wi-Fi</span>
-              </div>
-              <div class="meta-chip">
-                <span class="meta-lbl">MOD / YÖNETİCİ İZNİ</span>
-                <span class="meta-val" id="dns-mode">—</span>
-              </div>
-              <div class="meta-chip">
-                <span class="meta-lbl">AKTİF DNS SUNUCULARI</span>
-                <span class="meta-val mono" id="dns-servers">—</span>
-              </div>
-              <div class="meta-chip">
-                <span class="meta-lbl">GSB PORTAL ÇÖZÜMLEME</span>
-                <span class="meta-val mono" id="dns-gsb-ip">Test edilmedi</span>
-              </div>
-            </div>
-            <p class="dns-tip">Not: Özel DNS (1.1.1.1 / 8.8.8.8 vb.) açıkken <code>wifi.gsb.gov.tr</code> çözümlenmeyebilir ve kota sayfası açılmaz. Yukarıdan özel DNS'i kapatıp kotayı yenileyebilirsiniz.</p>
-          </div>
-
           <div class="dns-presets-grid" id="dns-presets-grid"></div>
 
           <div class="bento-grid">
-            <!-- Custom DNS Form -->
             <article class="panel">
-              <h3>ÖZEL IPv4 DNS AYARLA</h3>
-              <p class="card-sub">Kendi belirlediğiniz birincil ve ikincil DNS sunucusunu uygulayın.</p>
+              <div>
+                <h3>Kendi DNS adresinizi yazın</h3>
+                <span class="card-sub">Yalnızca size özel bir adres verildiyse kullanın.</span>
+              </div>
               <form class="custom-dns-form" id="custom-dns-form">
                 <div class="field">
-                  <label for="custom-dns-1">Birincil DNS (IPv4)</label>
-                  <input id="custom-dns-1" type="text" placeholder="Örn: 1.1.1.1" required />
+                  <label for="custom-dns-1">Birinci DNS (IPv4)</label>
+                  <input id="custom-dns-1" type="text" placeholder="Örneğin 1.1.1.1" required />
                 </div>
                 <div class="field">
-                  <label for="custom-dns-2">İkincil DNS (Opsiyonel)</label>
-                  <input id="custom-dns-2" type="text" placeholder="Örn: 1.0.0.1" />
+                  <label for="custom-dns-2">İkinci DNS (isteğe bağlı)</label>
+                  <input id="custom-dns-2" type="text" placeholder="Örneğin 1.0.0.1" />
                 </div>
-                <button type="submit" class="primary-btn sm">Özel DNS Uygula</button>
+                <button type="submit" class="primary-btn">Bu DNS'i kullan</button>
               </form>
             </article>
 
-            <!-- Quick Ping Suite -->
             <article class="panel">
               <div class="card-head">
                 <div>
-                  <h3>CANLI PİNG & ERİŞİM TESTİ</h3>
-                  <span class="card-sub">Temel hedeflere gerçek TCP gecikmesi</span>
+                  <h3>Erişim testi</h3>
+                  <span class="card-sub">Giriş sayfasına ve bilinen birkaç siteye ulaşılıyor mu bakar. Düşük süre iyidir.</span>
                 </div>
-                <button type="button" class="secondary-btn sm" id="btn-run-ping">Test Et</button>
+                <button type="button" class="secondary-btn" id="btn-run-ping">Test et</button>
               </div>
               <div class="ping-grid" id="ping-results">
-                <div class="empty-box">Ölçüm yapmak için <strong>Test Et</strong> butonuna basın.</div>
+                <div class="empty-box">Sonuçları görmek için <strong>Test et</strong> düğmesine basın.</div>
               </div>
             </article>
           </div>
         </section>
 
-        <!-- VIEW 4: ACCOUNTS -->
+        <!-- 4: ACCOUNTS -->
         <section class="view" id="view-accounts">
           <div class="section-header">
             <div>
-              <h2>Kayıtlı GSB Hesapları</h2>
-              <p class="muted">Tüm kimlik bilgileri yalnızca bu bilgisayarda Windows DPAPI ile yerel olarak şifrelenir.</p>
+              <h2>Kayıtlı GSB hesapları</h2>
+              <p class="muted">Bilgileriniz yalnızca bu bilgisayarda, şifrelenmiş olarak saklanır.</p>
             </div>
             <div class="btn-row">
-              <button type="button" class="secondary-btn" id="btn-import-legacy">Eski config.ini İçe Aktar</button>
-              <button type="button" class="primary-btn" id="btn-add-account">+ Hesap Ekle</button>
+              <button type="button" class="secondary-btn" id="btn-import-legacy" title="Eski sürümün config.ini dosyasındaki hesabı arar">Eski hesabı al</button>
+              <button type="button" class="primary-btn" id="btn-add-account">Hesap ekle</button>
             </div>
           </div>
           <div class="accounts-grid" id="accounts-grid"></div>
         </section>
 
-        <!-- VIEW 5: SETTINGS & VISUAL STYLES -->
+        <!-- 5: SETTINGS -->
         <section class="view" id="view-settings">
-          <div class="settings-grid">
-            <!-- Visual Style Selector -->
+          <article class="panel">
+            <h3>Görünüm</h3>
+            <div class="theme-cards" id="theme-cards-group" role="group" aria-label="Tema">
+              <button type="button" class="theme-card" data-theme-pick="komuta">
+                <span class="theme-swatches" aria-hidden="true"><span style="background:#1b1f23"></span><span style="background:#5b9a6f"></span><span style="background:#c8a24b"></span></span>
+                <strong>Komuta</strong>
+                <span>Varsayılan. Koyu gri zemin, yeşil ve sarı vurgular.</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="kagit">
+                <span class="theme-swatches" aria-hidden="true"><span style="background:#f3efe6"></span><span style="background:#2d6a4f"></span><span style="background:#9a7428"></span></span>
+                <strong>Kâğıt</strong>
+                <span>Açık zemin, koyu yazı.</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="terminal">
+                <span class="theme-swatches" aria-hidden="true"><span style="background:#101410"></span><span style="background:#62b878"></span><span style="background:#d4a64a"></span></span>
+                <strong>Fosfor</strong>
+                <span>Siyaha yakın zemin, yeşil tonlar.</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="gece">
+                <span class="theme-swatches" aria-hidden="true"><span style="background:#131518"></span><span style="background:#5b84a8"></span><span style="background:#4fa382"></span></span>
+                <strong>Grafit</strong>
+                <span>Sade, nötr koyu gri.</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div>
+              <h3>Başka cihaz bağlıysa</h3>
+              <span class="card-sub">Aynı anda tek cihaz internete girebilir. Bağlan'a bastığınızda başka bir cihazınız bağlıysa ne yapılsın?</span>
+            </div>
+            <div class="radio-cards">
+              <label class="radio-card"><input type="radio" name="policy" value="ask" /><span class="row-text"><strong>Bana sor (önerilen)</strong><span>Önce size sorar, siz onaylarsanız geçer.</span></span></label>
+              <label class="radio-card"><input type="radio" name="policy" value="auto" /><span class="row-text"><strong>Sormadan geç</strong><span>Diğer cihazın interneti kesilir, bu bilgisayar bağlanır.</span></span></label>
+              <label class="radio-card"><input type="radio" name="policy" value="never" /><span class="row-text"><strong>Dokunma</strong><span>Diğer cihaz bağlı kalır, size haber verilir.</span></span></label>
+            </div>
+          </article>
+
+          <div class="bento-grid">
+            <div class="stack">
             <article class="panel">
-              <h3>ARAYÜZ TARZI & GÖRÜNÜM</h3>
-              <p class="card-sub">Gradyansız, net ve yüksek okunabilirlikli 4 farklı tema tarzı.</p>
-              <div class="theme-cards" id="theme-cards-group">
-                <button type="button" class="theme-card active" data-theme-pick="komuta">
-                  <div class="theme-swatches">
-                    <span style="background:#1b1f23"></span>
-                    <span style="background:#5b9a6f"></span>
-                    <span style="background:#c8a24b"></span>
-                  </div>
-                  <strong>Komuta (Varsayılan)</strong>
-                  <span>Modern HoI esintili, sıcak çelik ve pirinç vurgulu taktik arayüz.</span>
-                </button>
-                <button type="button" class="theme-card" data-theme-pick="kagit">
-                  <div class="theme-swatches">
-                    <span style="background:#f3efe6"></span>
-                    <span style="background:#2d6a4f"></span>
-                    <span style="background:#9a7428"></span>
-                  </div>
-                  <strong>Kâğıt & Mürekkep</strong>
-                  <span>Göz yormayan sıcak açık kâğıt zemin, keskin baskı kontrastı.</span>
-                </button>
-                <button type="button" class="theme-card" data-theme-pick="terminal">
-                  <div class="theme-swatches">
-                    <span style="background:#101410"></span>
-                    <span style="background:#62b878"></span>
-                    <span style="background:#d4a64a"></span>
-                  </div>
-                  <strong>Fosfor (Nostaljik)</strong>
-                  <span>Klasik konsol & enstrüman estetiği, yüksek kontrastlı çizgiler.</span>
-                </button>
-                <button type="button" class="theme-card" data-theme-pick="gece">
-                  <div class="theme-swatches">
-                    <span style="background:#131518"></span>
-                    <span style="background:#5b84a8"></span>
-                    <span style="background:#4fa382"></span>
-                  </div>
-                  <strong>Grafit Minimal</strong>
-                  <span>Nötr koyu gri, sade ve düz modern masaüstü görünümü.</span>
-                </button>
+              <h3>Bağlantı</h3>
+              <div class="setting-list">
+                <label class="setting-row">
+                  <span class="row-text"><strong>Otomatik bağlan</strong><span>Bağlantı düşerse uygulama arka planda yeniden bağlanır.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="auto_pilot" /><span class="slider"></span></span>
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Yurt Wi-Fi'sine kendiliğinden geç</strong><span>Wi-Fi kapalıysa ya da başka ağdaysanız aşağıda yazan ağa bağlanır.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="auto_switch_wifi" /><span class="slider"></span></span>
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Yurt Wi-Fi'sinin adı</strong><span>Farklı değilse GSBWIFI olarak kalsın.</span></span>
+                  <input type="text" class="text-input" data-setting-text="target_ssid" />
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Yoğun saat modu</strong><span>Akşam giriş sayfası yavaşladığında daha ısrarlı dener.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="peak_hour_mode" /><span class="slider"></span></span>
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Deneme sayısı</strong><span>Giriş sayfası yanıt vermezse art arda kaç kez denensin? (1-20)</span></span>
+                  <input type="number" class="num-input" min="1" max="20" data-setting-num="aggressive_retries" />
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Yedek sertifika</strong><span>Giriş sayfasının gerçek olduğu her zaman doğrulanır. Sayfa eksik belge gönderirse uygulamadaki yedekle yeniden bakılır. Açık kalması önerilir.</span></span>
+                  <span class="switch"><input type="checkbox" id="setting-tls-fallback" /><span class="slider"></span></span>
+                </label>
               </div>
             </article>
 
-            <!-- Other Device Policy -->
             <article class="panel">
-              <h3>BAŞKA CİHAZ BAĞLIYSA DAVRANIŞ</h3>
-              <div class="radio-cards">
-                <label class="radio-card">
-                  <input type="radio" name="policy" value="ask" />
-                  <div>
-                    <strong>Her zaman bana sor (Önerilen)</strong>
-                    <span>Başka cihaz algılandığında onay penceresi açar.</span>
-                  </div>
+              <div>
+                <h3>Cloudflare WARP</h3>
+                <span class="card-sub">İnternet trafiğinizi şifreleyen ayrı bir program. Kurulu değilse bu ayarların etkisi olmaz.</span>
+              </div>
+              <div class="setting-list">
+                <label class="setting-row">
+                  <span class="row-text"><strong>Bağlanınca WARP'ı aç</strong><span>Yurt Wi-Fi'sine giriş tamamlanınca WARP kendiliğinden açılır.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="auto_warp" /><span class="slider"></span></span>
                 </label>
-                <label class="radio-card">
-                  <input type="radio" name="policy" value="auto" />
-                  <div>
-                    <strong>Otomatik olarak diğer cihazı at</strong>
-                    <span>Sormadan eski oturumu kapatıp bu cihazı bağlar.</span>
-                  </div>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Giriş sırasında WARP'ı duraklat</strong><span>WARP girişi engelleyebilir. Giriş bitince yeniden açılır.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="pause_warp_for_login" /><span class="slider"></span></span>
                 </label>
-                <label class="radio-card">
-                  <input type="radio" name="policy" value="never" />
-                  <div>
-                    <strong>Atma, sadece bildir</strong>
-                    <span>Diğer cihazın bağlantısına dokunmaz.</span>
-                  </div>
+              </div>
+            </article>
+            </div>
+            <div class="stack">
+            <article class="panel">
+              <h3>Uygulama ve uyarılar</h3>
+              <div class="setting-list">
+                <label class="setting-row">
+                  <span class="row-text"><strong>Kota uyarısı (GB)</strong><span>Genel kotanız bu değerin altına düşünce haber verir. (0,5-20)</span></span>
+                  <input type="number" step="0.5" class="num-input" min="0.5" max="20" data-setting-float="low_quota_warn_gb" />
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Bildirimler</strong><span>Bağlantı, kota ve başka cihaz için Windows bildirimi gösterir.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="notifications" /><span class="slider"></span></span>
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Bilgisayar açılınca başlat</strong><span>Uygulama Windows ile birlikte arka planda açılır.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="start_with_windows" /><span class="slider"></span></span>
+                </label>
+                <label class="setting-row">
+                  <span class="row-text"><strong>Pencere kapanınca çalışmaya devam et</strong><span>Uygulama saatin yanındaki simgede kalır ve otomatik bağlanma sürer.</span></span>
+                  <span class="switch"><input type="checkbox" data-setting="minimize_to_tray" /><span class="slider"></span></span>
                 </label>
               </div>
             </article>
 
-            <!-- Automation & System -->
-            <div class="bento-grid">
-              <article class="panel">
-                <h3>AUTO-PİLOT & BAĞLANTI</h3>
-                <div class="setting-list">
-                  <div class="setting-row">
-                    <div>
-                      <strong>Auto-Pilot (7/24 Keep-Alive)</strong>
-                      <span>Oturum düştüğünde arka planda otomatik yeniden bağlanır.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="auto_pilot" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Otomatik GSBWIFI Ağına Geç</strong>
-                      <span>Portal erişilemezse hedef Wi-Fi ağına geçer.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="auto_switch_wifi" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Bağlanınca Cloudflare WARP'ı Aç</strong>
-                      <span>GSB girişi tamamlanınca WARP'ı otomatik açar.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="auto_warp" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Girişte WARP'ı Geçici Duraklat</strong>
-                      <span>Portal girişini engelliyorsa geçici kapatıp sonra açar.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="pause_warp_for_login" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Yoğun Saat Modu (Akşam Optimizasyonu)</strong>
-                      <span>Çift kapı yarışı, uyarlanabilir zaman aşımı ve ViewState atlama ile yoğun saatlerde bağlanma şansını artırır.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="peak_hour_mode" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Agresif Deneme Sayısı</strong>
-                      <span>Yoğun saatlerde hızlı yeniden deneme sayısı.</span>
-                    </div>
-                    <input type="number" class="num-input" min="1" max="20" data-setting-num="aggressive_retries" />
-                  </div>
+            <article class="panel">
+              <h3>Yardım</h3>
+              <div class="setting-list">
+                <div class="setting-row">
+                  <span class="row-text"><strong>Eğitici</strong><span>Uygulamanın nasıl kullanıldığını adım adım gösterir.</span></span>
+                  <button type="button" class="secondary-btn" id="btn-tour-restart" data-tour>Eğiticiyi yeniden aç</button>
                 </div>
-              </article>
-
-              <article class="panel">
-                <h3>SİSTEM & KOTA KORUMASI</h3>
-                <div class="setting-list">
-                  <div class="setting-row">
-                    <div>
-                      <strong>Düşük Kota Uyarı Eşiği (GB)</strong>
-                      <span>Kalan kota bu değerin altına düşünce uyarır.</span>
-                    </div>
-                    <input type="number" step="0.5" class="num-input" min="0.5" max="20" data-setting-float="low_quota_warn_gb" />
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Hedef Wi-Fi Adı (SSID)</strong>
-                      <span>Otomatik geçiş için ağ adı.</span>
-                    </div>
-                    <input type="text" class="text-input sm" data-setting-text="target_ssid" />
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Windows ile Otomatik Başlat</strong>
-                      <span>Sistem açılışında otomatik devreye girer.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="start_with_windows" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Kapatınca Sistem Tepsisine Küçült</strong>
-                      <span>Arka planda Auto-Pilot çalışmaya devam eder.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="minimize_to_tray" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Masaüstü Bildirimleri</strong>
-                      <span>Bağlantı, kota ve cihaz uyarılarını göster.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" data-setting="notifications" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>SSL Sertifika Hatasında Yedek Mod (Riskli)</strong>
-                      <span>Varsayılan kapalıdır ve güvenli olan budur. Hız kazandırmaz; yalnızca GSB portalı sertifika hatası verirse geçici açın. Açıkken sahte Wi-Fi (MITM) koruması zayıflar.</span>
-                    </div>
-                    <label class="switch"><input type="checkbox" id="setting-insecure-ssl" /><span class="slider"></span></label>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Güncelleme Kontrolü (Manuel)</strong>
-                      <span id="update-status-text">Arka planda otomatik çalışmaz. Yalnızca siz bastığınızda GitHub Releases'tan son sürüm numarasını okur; veri göndermez, dosya indirmez.</span>
-                    </div>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <button type="button" class="secondary-btn sm" id="btn-check-updates">Kontrol Et</button>
-                      <button type="button" class="primary-btn sm hidden" id="btn-open-release">İndir</button>
-                    </div>
-                  </div>
-                  <div class="setting-row">
-                    <div>
-                      <strong>Geri Bildirim / Geliştiriciye Yaz</strong>
-                      <span>Sorun veya öneri için GitHub Issues açar. Otomatik veri göndermez; tanı metni TC, şifre, ad veya IP içermez.</span>
-                    </div>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <button type="button" class="secondary-btn sm" id="btn-copy-diag">Tanı Kopyala</button>
-                      <button type="button" class="secondary-btn sm" id="btn-open-feedback">GitHub'da Bildir</button>
-                    </div>
-                  </div>
+                <div class="setting-row">
+                  <span class="row-text"><strong>Kayıt dosyası</strong><span>Sorun yaşarsanız size yardım eden kişiye bu dosyayı gönderin.</span></span>
+                  <button type="button" class="secondary-btn" data-log-file>Kayıt dosyasını göster</button>
                 </div>
-              </article>
+                <div class="setting-row">
+                  <span class="row-text"><strong>Teknik özet</strong><span>Sürüm ve bağlantı durumunu kopyalar. İçinde kimlik numarası, şifre, ad veya IP adresi yoktur.</span></span>
+                  <button type="button" class="secondary-btn" id="btn-copy-diag">Özeti kopyala</button>
+                </div>
+                <div class="setting-row">
+                  <span class="row-text"><strong>Geliştiriciye yaz</strong><span>Tarayıcıda GitHub sayfası açılır. Siz göndermeden hiçbir şey gitmez.</span></span>
+                  <button type="button" class="secondary-btn" id="btn-open-feedback">GitHub'da bildir</button>
+                </div>
+                <div class="setting-row">
+                  <span class="row-text"><strong>Güncelleme</strong><span id="update-status-text">Bu özel bir sürüm. Yeni sürümler elle kurulur, uygulama internette aramaz.</span></span>
+                  <button type="button" class="secondary-btn" id="btn-check-updates">Sürümü göster</button>
+                </div>
+              </div>
+            </article>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 6: LOGS -->
+        <!-- 6: LOGS -->
         <section class="view" id="view-logs">
           <div class="section-header">
             <div>
-              <h2>Canlı Sistem Günlüğü</h2>
-              <p class="muted">TC Kimlik ve şifreler güvenlik gereği hiçbir zaman günlüğe yazılmaz.</p>
+              <h2>Kayıtlar</h2>
+              <p class="muted">Uygulamanın yaptığı işler burada sıralanır. Kimlik numaranız ve şifreniz hiçbir zaman yazılmaz.</p>
             </div>
-            <button type="button" class="secondary-btn" id="btn-clear-logs">Temizle</button>
+            <div class="btn-row">
+              <button type="button" class="secondary-btn" id="btn-show-log-file" data-log-file>Kayıt dosyasını göster</button>
+              <button type="button" class="secondary-btn" id="btn-clear-logs">Listeyi temizle</button>
+            </div>
           </div>
-          <div class="log-console" id="log-console" aria-live="polite"></div>
+          <div class="log-console" id="log-console" tabindex="0" role="log" aria-label="Kayıtlar"></div>
         </section>
       </div>
     </main>
   </div>
 
-  <!-- MODAL 1: Interactive "Another Device Connected" Confirmation -->
-  <dialog id="kick-dialog" class="modal-dialog" aria-labelledby="kick-dialog-title">
+  <!-- Another device is connected -->
+  <dialog id="kick-dialog" class="modal-dialog" aria-labelledby="kick-dialog-title" aria-describedby="kick-dialog-text">
     <div class="modal-inner">
-      <div class="modal-badge warn">CİHAZ UYARISI</div>
-      <h1 id="kick-dialog-title">Başka Bir Cihaz Bağlı</h1>
-      <p class="modal-desc">
-        GSB hesabınızda şu anda başka bir cihazda aktif oturum tespit edildi. Diğer cihazın bağlantısını kesip bu bilgisayarla giriş yapmak ister misiniz?
-      </p>
-      <div class="modal-info-box" id="kick-device-summary"></div>
+      <h1 id="kick-dialog-title">Şu an başka bir cihazınız bağlı</h1>
+      <p class="modal-desc" id="kick-dialog-text">Aynı anda tek cihaz internete girebilir. Bu bilgisayara geçerseniz diğer cihazın interneti kesilir.</p>
+      <div class="modal-info-box"><span>Giriş sayfasının gösterdiği cihaz</span><strong id="kick-device-summary"></strong></div>
       <label class="checkbox-row">
         <input type="checkbox" id="kick-remember-auto" />
-        <span>Bundan sonra sorma, başka cihaz bağlıysa her zaman otomatik at</span>
+        <span>Bir daha sorma, hep bu bilgisayara geç</span>
       </label>
       <div class="modal-actions">
-        <button type="button" class="secondary-btn" id="btn-kick-cancel" autofocus>İptal</button>
-        <button type="button" class="primary-btn warn-btn" id="btn-kick-confirm">Diğer Cihazı At ve Bağlan</button>
+        <button type="button" class="secondary-btn" id="btn-kick-cancel" autofocus>Diğer cihazda kalsın</button>
+        <button type="button" class="primary-btn" id="btn-kick-confirm">Bu bilgisayara geç</button>
       </div>
     </div>
   </dialog>
 
-  <!-- MODAL 2: Add / Edit Account -->
-  <dialog id="account-dialog" class="modal-dialog" closedby="any" aria-labelledby="acc-dialog-title">
+  <!-- Add / edit account -->
+  <dialog id="account-dialog" class="modal-dialog" closedby="any" aria-labelledby="acc-dialog-title" aria-describedby="acc-dialog-text">
     <form class="modal-inner" id="account-form" novalidate>
-      <h1 id="acc-dialog-title">Yeni GSB Hesabı Ekle</h1>
-      <p class="modal-desc">Bilgileriniz yalnızca bu bilgisayarda Windows DPAPI ile şifrelenerek saklanır.</p>
+      <h1 id="acc-dialog-title">GSB hesabınızı ekleyin</h1>
+      <p class="modal-desc" id="acc-dialog-text">Bilgileriniz yalnızca bu bilgisayarda, şifrelenmiş olarak saklanır.</p>
       <input type="hidden" id="acc-edit-id" />
 
       <div class="field">
-        <label for="acc-label">Hesap Adı (Etiket)</label>
-        <input id="acc-label" type="text" placeholder="Örn: Ana Hesabım, Yedek Hesap" required />
+        <label for="acc-tc">T.C. kimlik numarası</label>
+        <input id="acc-tc" type="text" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]{11}" aria-describedby="acc-tc-err" required />
+        <small class="field-err" id="acc-tc-err">Kimlik numarası 11 rakam olmalı.</small>
       </div>
 
       <div class="field">
-        <label for="acc-tc">T.C. Kimlik Numarası</label>
-        <input id="acc-tc" type="text" inputmode="numeric" maxlength="11" pattern="[0-9]{11}" placeholder="11 haneli TC Kimlik No" required />
-        <small class="field-err">11 haneli geçerli bir TC Kimlik numarası girin.</small>
-      </div>
-
-      <div class="field">
-        <label for="acc-pw">GSB Wi-Fi Şifresi</label>
+        <label for="acc-pw">Yurt Wi-Fi şifresi</label>
         <div class="pw-wrap">
-          <input id="acc-pw" type="password" placeholder="GSB Wi-Fi şifreniz" required />
-          <button type="button" class="pw-toggle" id="btn-pw-toggle" aria-label="Şifreyi göster/gizle">Göster</button>
+          <input id="acc-pw" type="password" autocomplete="off" aria-describedby="acc-pw-hint" required />
+          <button type="button" class="pw-toggle" id="btn-pw-toggle" aria-controls="acc-pw">Göster</button>
         </div>
-        <small class="field-err">Şifre alanı boş bırakılamaz.</small>
+        <small class="field-err">Şifreyi yazın.</small>
+        <small class="field-hint" id="acc-pw-hint">Telefondan yurt Wi-Fi'sine girerken yazdığınız şifre.</small>
+      </div>
+
+      <div class="field">
+        <label for="acc-label">Hesabın adı (isteğe bağlı)</label>
+        <input id="acc-label" type="text" autocomplete="off" placeholder="Örneğin: Benim hesabım" />
       </div>
 
       <div class="modal-actions">
         <button type="button" class="secondary-btn" id="btn-acc-cancel">Vazgeç</button>
-        <button type="submit" class="primary-btn" id="btn-acc-save">Şifreli Kaydet</button>
+        <button type="submit" class="primary-btn" id="btn-acc-save">Kaydet</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Toast Region (Native Popover Manual) -->
+  <!-- Tutorial (ui/tour.js) -->
+  <dialog id="tour-dialog" class="tour" aria-labelledby="tour-title" aria-describedby="tour-text tour-list">
+    <div class="tour-ring" id="tour-ring" aria-hidden="true"></div>
+    <div class="tour-card" id="tour-card">
+      <div class="tour-words" aria-live="polite">
+        <p class="tour-progress num" id="tour-progress"></p>
+        <h2 id="tour-title"></h2>
+        <p id="tour-text"></p>
+        <ul id="tour-list"></ul>
+      </div>
+      <button type="button" class="primary-btn" id="btn-tour-account">Hesabımı şimdi ekle</button>
+      <div class="tour-actions">
+        <button type="button" class="link-btn" id="btn-tour-close">Eğiticiyi kapat</button>
+        <button type="button" class="secondary-btn" id="btn-tour-back">Geri</button>
+        <button type="button" class="primary-btn" id="btn-tour-next">İleri</button>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast-region" id="toast-region" role="region" aria-label="Bildirimler"></div>
   <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
 
+  <script src="status.js"></script>
+  <script src="tour.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
