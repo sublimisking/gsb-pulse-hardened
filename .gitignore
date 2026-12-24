@@ -8,6 +8,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!packaging/*.spec
 
 # Logs & temporary files
 *.log

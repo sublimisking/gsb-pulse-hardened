@@ -1,0 +1,25 @@
+[project]
+name = "gsb-pulse"
+version = "3.1.1"
+requires-python = "==3.13.*"
+dependencies = [
+    "pywebview==6.2.1",
+    "pystray==0.19.5",
+    "requests==2.34.2",
+    "truststore==0.10.5",
+    "pillow==13.0.0",
+    "lxml==6.2.1",
+    "psutil==7.2.2",
+    "certifi==2026.11.20",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "pyinstaller==6.22.3", "cryptography==51.0.1"]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'win32'"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

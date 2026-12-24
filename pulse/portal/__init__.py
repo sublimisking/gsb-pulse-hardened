@@ -1,0 +1,1 @@
+"""GSB captive portal protocol."""
