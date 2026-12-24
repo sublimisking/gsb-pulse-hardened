@@ -1,0 +1,27 @@
+name: Hata bildirimi
+description: Bir şey beklediğiniz gibi çalışmadı
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **TC kimlik numaranızı ve şifrenizi asla yazmayın.** Ekran görüntüsü ve kayıt eklemeden önce de kontrol edin.
+        Güvenlik açığı bildiriyorsanız burayı değil, Security sekmesindeki "Report a vulnerability" yolunu kullanın.
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu, ne olmasını bekliyordunuz?
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Nasıl tekrar olur?
+      placeholder: "1. ... 2. ..."
+  - type: input
+    id: surum
+    attributes:
+      label: Uygulama sürümü ve Windows sürümü
+      placeholder: "3.1.1, Windows 11"
+    validations:
+      required: true

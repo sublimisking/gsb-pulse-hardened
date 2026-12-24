@@ -1,93 +1,124 @@
-# GSB Pulse
+# GSB Pulse (hardened)
 
-> **Not:** Bu proje baştan sona **vibecoding** ile geliştirilmiştir. Yurt internetiyle uğraşırken hayatı kolaylaştırmak için ortaya çıktı — umarım sizin de işinizi görür.
+Türkçe | [English](README.en.md)
 
-KYK / GSB yurt ağları (`GSBWIFI` / `wifi.gsb.gov.tr`) için **Windows**, **Android** ve **Linux** destekli açık kaynak bağlantı, canlı kota takip ve ağ yönetim aracı.
+GSB Pulse, yurt Wi-Fi'sinin (`wifi.gsb.gov.tr`) giriş işini Windows'ta sizin yerinize yapar ve kalan kotanızı gösterir. Bağlantı düşerse yeniden bağlanır; başka bir cihazınız bağlıysa, varsayılan ayarda, onun bağlantısını kesmeden önce size sorar.
 
----
+Gençlik ve Spor Bakanlığı'nın (GSB) resmi bir ürünü değildir ve bakanlıkla bir bağı yoktur. Yalnızca kendi hesabınız için kullanın.
 
-## Görseller
+![Sade görünüm: bağlı durumda kalan kota](docs/images/arayuz_sade_bagli.png)
 
-![Genel Bakış (Windows)](docs/screenshots/dashboard.png)
+![Gelişmiş görünüm: genel ve sosyal medya kotası, bağlantı bilgileri](docs/images/arayuz_gelismis_genel.png)
 
-<details>
-<summary>Diğer ekran görüntüleri (Modem & Radar, Sade Mod)</summary>
+![İlk açılışta altı adımlık eğitici](docs/images/arayuz_egitici_1_hesap.png)
 
-| Modem & Sinyal Radarı | Sade Mod |
-|---|---|
-| ![Modem & Radar](docs/screenshots/modem-radar.png) | ![Sade Mod](docs/screenshots/simple-mode.png) |
+![Giriş sayfası yoğunken uygulamanın söylediği](docs/images/arayuz_sade_sorun_yogun.png)
 
-</details>
-
----
+Görüntülerdeki veriler örnek veridir.
 
 ## Özellikler
 
-### Windows & Android Ortak
-- **Tek Tıkla Bağlan & Yoğun Saat Modu:** Akşam yoğunluğunda hızlı yeniden deneme, çift kapı yarışı ve ViewState yedeğiyle tarayıcı beklemeden giriş yapar.
-- **Canlı Kota & Günlük Bütçe:** Genel ve Sosyal Medya kotanızı, kalan süreyi ve günlük harcama sınırınızı canlı gösterir.
-- **Başka Cihaz Yönetimi & Paslaşma Koruması:** **Bana Sor**, **Otomatik At** veya **Dokunma** seçenekleriyle diğer cihazı yönetir. Hem PC hem telefonda kullananlar için arka plan Auto-Pilot hiçbir cihazlar arası iletişim olmadan paslaşmayı otomatik engeller.
-- **Sade / Gelişmiş Mod & 4 Tema:** Günlük kullanım için tek ekranlı *Sade Mod*, detay sevenler için *Gelişmiş Mod* ve 4 düz tema (`Komuta`, `Kâğıt`, `Fosfor`, `Grafit`).
-- **Kota Dostu Hız Testi & Otomatik Çıkış:** ~1.8 MB ile anlık indirme/yükleme/ping ölçer; uyurken oturumu kapatmak için zamanlayıcı kurabilirsiniz.
+- Sade ve gelişmiş görünüm, altı adımlık eğitici
+- Otomatik bağlanma. Arka planda başka cihazın bağlantısını hiç kesmez
+- Kalan kota, sosyal medya kotası ve dönemin bitişi
+- Birden çok hesap
+- Belli bir süre sonra oturumu kapatma
+- Yakındaki yurt modemlerini puanlayıp seçme
+- DNS seçenekleri, tepki süresi ve hız ölçümü
+- Cloudflare WARP'ı giriş sırasında duraklatma
+- Sistem tepsisi, bildirimler, Windows ile birlikte açılma
 
-### Android Sürümü (`1.5 MB` Yerel Kotlin + Jetpack Compose)
-- **Mobil Veriyi Kapatmadan Giriş:** Portal isteklerini doğrudan Android'in Wi-Fi arayüzüne bağlar; mobil veri açıkken bile `wifi.gsb.gov.tr` girişi ve kota takibi çalışır.
-- **Bildirim Çubuğunda Canlı Kota & Auto-Pilot:** GSB Wi-Fi'ye bağlanınca arka planda oturum açar, kalan kotayı bildirim çubuğunda canlı tutar.
-- **Özel DNS Algılama:** Telefonunuzdaki Özel DNS kotayı gizliyorsa sizi uyarır ve tek dokunuşla ilgili ayara götürür.
-- **5 GHz / 2.4 GHz Modem Radarı:** Çevredeki GSB modemlerini skorlar *(Android'in Wi-Fi/sinyal kısıtları nedeniyle BSSID kilidi her cihazda aynı verimde çalışmayabilir)*.
+## Kurulum
 
-### Windows Sürümü
-- **Modem & Sinyal Radarı:** Çevredeki 2.4 GHz / 5 GHz erişim noktalarını bağlı cihaz sayısı ve kanal yoğunluğuna göre puanlar.
-- **DNS Yönetimi & Cloudflare WARP:** Tek tıkla özel DNS aç/kapat, DNS hız ölçümü, önbellek temizleme ve WARP kontrolü.
-- **Sistem Tepsisi & Eski Hesap Aktarımı:** Arka planda düşük kaynakla çalışır; eski `gsbwifi-bypass` `config.ini` dosyalarını tek tıkla şifreli kasaya aktarır.
+Windows 10 veya 11 (64 bit) ve [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) gerekir. Güncel Windows'ta WebView2 genelde kuruludur.
 
-### Linux Sürümü (Ubuntu / Debian / Mint / Pardus / Fedora / Arch)
-- **Dağıtım Bağımsız Sıfır Çökme Arayüzü:** GTK/WebKit2GTK çakışmaları olmadan yalnızca `127.0.0.1` üzerinde oturum anahtarlı (CSRF korumalı) yerel arayüz sunar; Chromium/Chrome/Brave varsa çerçevesiz masaüstü uygulama penceresinde, yoksa varsayılan tarayıcıda açılır (`--no-browser` ile uçbirim/arka plan desteği).
-- **NetworkManager (`nmcli`) Entegrasyonu:** Wi-Fi durumu, 5 GHz / 2.4 GHz modem radarı + doğrudan BSSID kilidi, DNS geçişi (`nmcli` + `resolvectl`), XDG otomatik başlatma ve `warp-cli` desteği.
+Bu deponun Releases sayfasından birini indirin:
 
----
+- `GSB-Pulse-Setup.exe`: kullanıcı hesabınıza kurulur, yönetici izni istemez.
+- `GSB-Pulse-Tasinabilir.exe`: kurulum yapmadan tek dosya olarak çalışır.
 
-## İndirme & Kurulum
+Dosyalar kod imzalı değil. Windows SmartScreen "Windows bilgisayarınızı korudu" diyebilir. Çalıştırmadan önce SHA-256 değerini yanındaki `.sha256` dosyasıyla karşılaştırın (PowerShell):
 
-[Releases](https://github.com/UruxUs/gsb-pulse/releases/latest) sayfasından cihazınıza uygun dosyayı indirin:
-
-| Platform | Dosya | Açıklama |
-|---|---|---|
-| **Windows** | `GSB-Pulse-Setup.exe` | Klasik kurulum sihirbazı (Başlat Menüsü, Masaüstü kısayolu, kaldırma) |
-| **Windows** | `GSB-Pulse-Portable.exe` | Kurulumsuz, tek dosya taşınabilir sürüm |
-| **Android** | `GSB-Pulse-Android.apk` | Android 8.0+ (API 26+) yerel uygulama (`~1.5 MB`) |
-| **Linux (Debian/Ubuntu/Pardus)** | `GSB-Pulse-Linux-amd64.deb` | `sudo dpkg -i GSB-Pulse-Linux-amd64.deb` ile menü kısayollu kurulum |
-| **Linux (Tüm Dağıtımlar)** | `GSB-Pulse-Linux-x86_64` | `chmod +x GSB-Pulse-Linux-x86_64 && ./GSB-Pulse-Linux-x86_64` |
-
-### Kaynak Koddan Çalıştırma (Windows)
-```bash
-git clone https://github.com/UruxUs/gsb-pulse.git
-cd gsb-pulse
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
+```powershell
+Get-FileHash .\GSB-Pulse-Setup.exe -Algorithm SHA256
 ```
 
----
+Değer aynıysa "Ek bilgi" ve "Yine de çalıştır" ile devam edebilirsiniz. Bu karşılaştırma dosyanın bozulmadan indiğini gösterir. Dosyayı kimin ürettiğini kanıtlamaz. Emin olmak isterseniz kaynaktan kendiniz derleyin.
 
-## Gizlilik & Güvenlik
+## Güvenlik tasarımı
 
-- **Yerel Şifreleme:** T.C. Kimlik numaranız ve şifreniz Windows'ta **DPAPI**, Android'de **Android Keystore (AES-256-GCM)**, Linux'ta kullanıcıya özel `0600` anahtar + makine kimliğine bağlı doğrulamalı şifreleme (`~/.config/gsb-pulse/`) ile yalnızca kendi cihazınızda saklanır; log dosyalarına asla yazılmaz.
-- **Sıkı SSL Sertifika Doğrulaması:** Kimlik bilgileri yalnızca `https://wifi.gsb.gov.tr` adresine ve geçerli sertifika doğrulamasıyla gönderilir. Sertifika doğrulanamazsa giriş durdurulur (Windows'ta yerel sertifika deposu `truststore` kullanılır; yalnızca sertifika hatası yaşanırsa Ayarlar'dan açık risk uyarısıyla yedek mod açılabilir).
-- **Sıfır Arka Plan Telemetrisi:** Uygulama dış sunuculara hiçbir veri göndermez. Güncelleme kontrolü yalnızca siz Ayarlar'dan *"Kontrol Et"* düğmesine bastığınızda GitHub Releases API'sinden son sürüm numarasını salt-okunur biçimde okur ve dosya indirmez.
+- Giriş sayfasına yalnız sertifikası doğrulanmış HTTPS ile bağlanılır. Bunu kapatan bir ayar yoktur. Doğrulama olmazsa şifre gönderilmez.
+- Kimlik numarası ve şifre Windows DPAPI ile, o kullanıcı hesabına bağlı olarak şifrelenir. Hesap sahibinin adı, hesap etiketi ve kota geçmişi `%APPDATA%\GSBPulse` içinde düz metin durur.
+- Arayüz yalnızca izin listesindeki işlevleri çağırabilir, parametre türleri denetlenir. Sayfada Content-Security-Policy vardır ve pencere başka adrese gidemez.
+- Kayıt dosyasından kimlik numarası, şifre, hesap sahibinin adı, hesap etiketi, çerezler, MAC adresleri, IP adresleri (bilinen açık DNS sunucuları hariç) ve Windows kullanıcı adı silinir.
+- Şifre denemesi sınırlıdır: giriş onaylanmazsa uygulama giderek daha uzun bekler. Daha önce hiç kabul edilmemiş bir şifreyle birkaç denemeden sonra otomatik bağlanma durur.
+- Kullanım verisi toplanmaz, uygulama geliştiriciye bir şey göndermez.
 
----
+Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılım kayıtlı bilgilerinizi okuyabilir. Yurt Wi-Fi'si açık bir ağdır ve uygulama bu ağ için Windows'ta kendiliğinden bağlanan bir profil oluşturabilir.
 
-## Teşekkürler
+### Bağlanılan adresler
 
-Bu projenin daha güvenli ve sorunsuz hale gelmesinde değerli katkıları bulunan:
+| Adres | Ne zaman |
+|---|---|
+| `wifi.gsb.gov.tr` (HTTPS) | Giriş, çıkış, kota |
+| `clients3.google.com`, `connectivitycheck.gstatic.com`, `www.msftconnecttest.com` (HTTP) | Arka planda, internet var mı denetimi |
+| `speed.cloudflare.com` | Yalnız hız ölçümünü siz başlatınca (en çok 10 MB) |
+| `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (443) | Yalnız tepki süresi testinde |
+| Listedeki açık DNS sunucuları (53) | Yalnız DNS karşılaştırmasında |
 
-- **[@salihogz](https://github.com/salihogz)** — Sıkı SSL sertifika doğrulaması, hata bildirimi ve güvenlik iyileştirmeleri ([#1](https://github.com/UruxUs/gsb-pulse/pull/1)) için,
-- **[@ibrahim.ky02](https://instagram.com/ibrahim.ky02)** *(Instagram)* — Android sürümündeki sertifika ve kota sorunlarını farklı cihazlarda test edip yakalanmasına yardımcı olduğu için
+"Giriş sayfasını aç" ve "GitHub'da bildir" düğmeleri varsayılan tarayıcınızı açar. İkinci düğme şu an özgün projenin Issues sayfasını açıyor. Bu sürümle ilgili hatayı bu deponun Issues bölümüne yazın.
 
-özel teşekkürler!
+İlk açılışta, hiç hesap yoksa, uygulama Masaüstü, İndirilenler ve Belgeler altında eski sürümlerin `config.ini` dosyasını arar. Bulduğunu siz onaylamadan içeri almaz.
 
----
+## Mimari
 
-Umarım işinizi görür! Öneri veya hata bildirimi için Issue / PR açabilirsiniz.
+`pulse/` çekirdek (portal istemcisi, oturum motoru, kasa, Windows işlemleri), `host/` pencere ve sistem tepsisi, `ui/` arayüz (HTML, CSS, JavaScript), `packaging/` derleme. Ayrıntı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Portal protokolü: [docs/PORTAL.md](docs/PORTAL.md). (İkisi de İngilizce.)
+
+## Testler
+
+Python 3.13 ve [uv](https://docs.astral.sh/uv/) gerekir.
+
+```powershell
+uv sync --locked
+uv run python -m pytest
+```
+
+Testler gerçek portala bağlanmaz, `tests/fakeportal` içindeki sahte portalı kullanır. Bir koruma katmanı testlerin Wi-Fi, DNS, kayıt defteri, gerçek veri klasörü ve dış ağa dokunmasını engeller. `tests/host` gerçek bir WebView2 penceresi açtığı için CI'da çalıştırılmaz.
+
+## Derleme
+
+Ek olarak [Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+Kurulum dosyası, taşınabilir EXE ve SHA-256 dosyaları `dist\` içine yazılır.
+
+## Bilinen sınırlar
+
+- Yalnız sahte portala karşı denendi. Gerçek bir yurtta, gerçek hesapla henüz denenmedi. Canlı portalın sertifika zinciri de denetlenmedi.
+- Yalnız Windows. Arayüz Türkçe.
+- Dosyalar kod imzalı değil.
+- DNS değiştirmek Windows'ta yönetici onayı ister.
+
+Ölçülen değerler (tek bilgisayar, kaynaktan çalıştırma, yurt ağı değil, hesapsız):
+
+| Ölçüm | Ortanca (en düşük - en yüksek) |
+|---|---|
+| Açılıştan pencereye, 3 koşu | 2,96 sn (2,38 - 4,17) |
+| Boşta CPU, WebView2 dahil, 2 koşu | dakikada 0,98 CPU-saniye (0,91 - 1,06) |
+| Özel bellek, 2 koşu | 286 MB (282 - 289) |
+| Sahte portala giriş, 2x10 | 23 ms (20 - 27), 3 istek |
+
+Koşu sayısı az. Paketlenmiş EXE'nin açılış süresi ölçülmedi.
+
+## Köken
+
+Bu proje [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) üzerine kuruludur (MIT, commit `2c9344b`). Fikir ve ilk uygulama UruxUs'a aittir. Git geçmişi korunmuştur.
+
+Bu sürümde değişenler: çekirdek baştan yazıldı, arayüz sadeleştirildi ve eğitici eklendi, sahte portallı bir test takımı ve kurulum paketi eklendi, Android ve Linux kodu çıkarıldı. O platformlar için özgün projeye bakın. Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
+
+## Güvenlik bildirimi ve lisans
+
+Güvenlik açığı bildirmek için [SECURITY.md](SECURITY.md). Lisans [MIT](LICENSE). Paketlerdeki üçüncü taraf bileşenler: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
