@@ -1,5 +1,7 @@
 """Parser tests. Samples follow the portal pages described in docs/PORTAL.md."""
 
+from time import perf_counter
+
 import pytest
 
 from pulse.portal import parsing as p
@@ -156,52 +158,83 @@ def test_junk_never_raises(junk):
 
 
 SURVEY = pages.survey_page("tr", "VS:2")
-BUTTON = '<form id="f"><button>{}</button></form>'
-
-
-@pytest.mark.parametrize("html,url", [
-    (SURVEY, ""),
-    ("<body><p>Yükleniyor</p></body>", "https://x/memnuniyetAnketi.html"),
-    ("<body><p>ZORUNLU ANKET</p>" + BUTTON.format("Devam") + "</body>", ""),
-    ("<body><p>LÜTFEN ANKETİ TAMAMLAYINIZ</p>" + BUTTON.format("Tamam") + "</body>", ""),
-    ("<body><p>Ankete katılmanız gerekiyor</p>" + BUTTON.format("İleri") + "</body>", ""),
-    ('<body><form id="f"><h1>Değerlendirme Anketi</h1><input type="submit" value="GÖNDER"/></form></body>', ""),
-    ('<body><form id="f"><h1>Survey</h1><textarea name="a"></textarea><button>Next</button></form></body>', ""),
-    ("<body><p>Anketi doldurmanız gerekmektedir</p>" + BUTTON.format("Devam") + "</body>", ""),
-])
-def test_survey_page(html, url):
-    st = p.parse_index_page(html, url)
-    assert (st.survey, st.reachable, st.authenticated, st.login_page) == (True, True, False, False)
-    assert "survey" not in st.to_dict()
-
-
 NOTE = "<p>Zorunlu anket: lütfen anketi doldurun</p>"
+RADIO = '<input type="radio" name="a" value="1"/>Evet'
+SELECT = '<select name="a"><option>1</option></select>'
+CHECKBOX = '<input type="checkbox" name="a"/>'
 
 
-@pytest.mark.parametrize("html,url", [
-    (pages.announcement_page("tr", "VS:3"), ""),
-    ("<body><p>Memnuniyet anketi yakında</p></body>", ""),
-    ("<body><p>Memnuniyet anketi</p>" + BUTTON.format("Kapat") + "</body>", ""),
-    (f'<body>{NOTE}<form id="localeForm"><button>TR</button></form></body>', ""),
-    ("<body><p>Banket salonu</p>" + '<form id="f"><select name="a"></select></form></body>', ""),
-    ("<body><p>Ankete katılmak zorunlu değildir</p>" + BUTTON.format("Kapat") + "</body>", ""),
-    ("<body><p>Ankete katılmak zorunlu değildir</p>" + BUTTON.format("Devam") + "</body>", ""),
-    ("<body><p>Anketi doldurmanız gerekmez</p>" + BUTTON.format("Devam") + "</body>", ""),
-    ("<body><p>Ankete katılmayın</p>" + BUTTON.format("Devam") + "</body>", ""),
-    ("<body><p>Zorunlu anket yoktur</p>" + BUTTON.format("Devam") + "</body>", ""),
-    ('<body><p>Anket sonuçları</p><form id="f"><input type="checkbox" name="a"/>Beni hatırla'
-     '<button>Gönder</button></form></body>', ""),
-    ('<body><p>Anket sonuçları</p><form id="f"><select name="dil"><option>TR</option></select>'
-     '<button>Seç</button></form></body>', ""),
-    ('<body><form id="f"><p>Anket sonuçları</p><input type="checkbox" name="a"/>Bir daha gösterme'
-     '<button>Kapat</button></form></body>', ""),
-    (SURVEY.replace("<h2>", "<p>Kullanıcı adı veya şifre hatalı.</p><h2>"), ""),
-    (f"<body><!-- {NOTE} --><script>'{NOTE}'</script>{BUTTON.format('Gönder')}</body>", ""),
-    # something else comes first
-    (EN_INDEX.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),
-    (LOGIN.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),
-    (LIMIT.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),
-    (SURVEY.replace("<h2>", "<p>Güvenlik kodu</p><h2>"), "https://x/anket.html"),
-])
-def test_not_a_survey_page(html, url):
-    assert not p.parse_index_page(html, url).survey
+def body(outside, inside="", button="Devam"):
+    """A page with a text and one form."""
+    return f"<html><body><p>{outside}</p><form id='f'>{inside}<button>{button}</button></form></body></html>"
+
+
+def with_note(page):
+    return page.replace("<body>", "<body>" + NOTE)
+
+
+SURVEY_PAGES = {  # name: (page, address)
+    "sample page": (SURVEY, ""),
+    "heading outside, radio": (body("Memnuniyet Anketi", RADIO, "Gönder"), ""),
+    "heading outside, textarea": (body("Memnuniyet Anketi", "<textarea name='a'></textarea>", "Tamam"), ""),
+    "radio without a button": (f"<body><h1>Anket</h1><form id='f'>{RADIO}</form></body>", ""),
+    "wording inside, send button": (body("", "<h1>Değerlendirme Anketi</h1>", "Gönder"), ""),
+    "upper case, Turkish letters": (body("LÜTFEN ANKETİ TAMAMLAYINIZ", button="İLERİ"), ""),
+    "upper case, mandatory": (body("ZORUNLU ANKET"), ""),
+    "English": (body("Satisfaction Survey", RADIO, "Next"), ""),
+    "select with wording inside": (body("", "Anket: puanınız " + SELECT), ""),
+    "checkbox with wording inside": (body("", "Anket: uygun olanı seçin " + CHECKBOX), ""),
+    "request, participation": (body("Ankete katılmanız gerekiyor"), ""),
+    "request, polite form": (body("Anketi doldurmanız gerekmektedir"), ""),
+    "passive, mandatory": (body("Anketin doldurulması zorunludur"), ""),
+    "passive, must": (body("Memnuniyet anketi doldurulmalıdır"), ""),
+    "passive, other verb": (body("Anketin cevaplanması gerekmektedir"), ""),
+    "participation is mandatory": (body("Ankete katılım zorunludur"), ""),
+    "doldurmadan": (body("Anketi doldurmadan internete giremezsiniz"), ""),
+    "doldurulmadan": (body("ANKET DOLDURULMADAN İNTERNETE GİRİLEMEZ"), ""),
+    "bitirmeden": (body("Anketi bitirmeden devam edemezsiniz"), ""),
+    "optional, but radio": (body("Ankete katılmak zorunlu değildir", RADIO, "Gönder"), ""),
+    "survey address": ("<body><p>Yükleniyor</p></body>", "https://x/memnuniyetAnketi.html"),
+    "English survey address": ("<body><p>Loading</p></body>", "https://x/survey/start"),
+}
+OTHER_PAGES = {
+    "logged in, announcement": (with_note(EN_INDEX), "https://x/anket.html"),
+    "login form, announcement": (with_note(LOGIN), "https://x/anket.html"),
+    "device limit, announcement": (with_note(LIMIT), "https://x/anket.html"),
+    "captcha, survey": (SURVEY.replace("<h2>", "<p>Güvenlik kodu</p><h2>"), "https://x/anket.html"),
+    "wrong password, survey": (SURVEY.replace("<h2>", "<p>Kullanıcı adı veya şifre hatalı.</p><h2>"), ""),
+    "announcement page": (pages.announcement_page("tr", "VS:3"), ""),
+    "text only": ("<body><p>Memnuniyet anketi yakında</p></body>", ""),
+    "optional, close": (body("Ankete katılmak zorunlu değildir", button="Kapat"), ""),
+    "optional, go on": (body("Ankete katılmak zorunlu değildir"), ""),
+    "voluntary": (body("Anketi doldurun, katılım isteğe bağlıdır"), ""),
+    "not needed": (body("Anketi doldurmanız gerekmez"), ""),
+    "passive, not needed": (body("Anketin doldurulması zorunlu değildir"), ""),
+    "possible without it": (body("Anketi doldurmadan da devam edebilirsiniz"), ""),
+    "do not take part": (body("Ankete katılmayın"), ""),
+    "no mandatory survey": (body("Zorunlu anket yoktur"), ""),
+    "thanks": (body("Anketi dolduranlara teşekkürler"), ""),
+    "unrelated select": (body("Anket sonuçları", SELECT, "Seç"), ""),
+    "unrelated checkbox": (body("Anket sonuçları", CHECKBOX + "Beni hatırla", "Gönder"), ""),
+    "do not show again": (body("", "Anket sonuçları " + CHECKBOX + "Bir daha gösterme", "Kapat"), ""),
+    "language form only": (f'<body>{NOTE}<form id="localeForm"><button>TR</button></form></body>', ""),
+    "similar word": (body("Banket salonu", RADIO), ""),
+    "hidden wording": (f"<body><!-- {NOTE} --><script>'{NOTE}'</script><form id='f'>{RADIO}</form></body>", ""),
+    "empty": ("", ""),
+    "blank": ("<html><body></body></html>", ""),
+    "5 MB": (body("Anket sonuçları " + "<b>satır</b> metin " * 280_000, button="Kapat"), ""),
+}
+SECONDS = 20  # for one page, on a busy PC
+
+
+@pytest.mark.parametrize("expected,name", [(True, n) for n in SURVEY_PAGES] + [(False, n) for n in OTHER_PAGES])
+def test_survey_recognition(expected, name):
+    html, url = (SURVEY_PAGES if expected else OTHER_PAGES)[name]
+    if name == "5 MB":
+        assert len(html) >= 5_000_000
+    start = perf_counter()
+    status = p.parse_index_page(html, url)
+    assert perf_counter() - start < SECONDS
+    assert status.survey is expected and "survey" not in status.to_dict()
+    if expected:
+        assert status.reachable and not status.authenticated and not status.login_page

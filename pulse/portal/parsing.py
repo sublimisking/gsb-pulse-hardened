@@ -47,12 +47,15 @@ WRONG_PASSWORD_MARKERS = (
 SURVEY_MARKERS = ("anket", "survey")
 _SURVEY_WORD_RE = re.compile(r"\b(?:anket|survey)")
 _SURVEY_REQUEST_RE = re.compile(
-    r"zorunlu anket|\banket\w* (?:\w+ ){0,2}?(?:doldur|tamamla|cevapla|yanitla|katil)"
-    r"(?:y?[iu]n(?:[iu]z)?\b|mali|maniz (?:gerek|zorunlu|sart|rica)|mak (?:zorunda|gerek))"
+    r"zorunlu anket|\banket\w* (?:\w+ ){0,2}?(?:"
+    r"(?:doldur|tamamla|cevapla|yanitla|katil|bitir|gonder|cevap ver)"
+    r"(?:y?[iu]n(?:[iu]z)?\b|(?:[iu]l|n)?m(?:ali|eli|adan\b|eden\b"
+    r"|(?:a|e)(?:niz|si) (?:gerek|zorunlu|sart|rica)|(?:ak|ek) (?:zorun|gerek|sart)))"
+    r"|katilim\w* (?:zorunlu|gerek|sart))"
 )
 _SURVEY_OPTIONAL_RE = re.compile(
     r"zorunlu (?:\w+ )?degil|zorunda degil|gerek(?:mez|miyor|memekte|li degil| yok)|istege bagli|gonullu"
-    r"|zorunlu anket\w* (?:yok|kalk|kaldir)"
+    r"|zorunlu anket\w* (?:yok|kalk|kaldir)|m[ae]d[ae]n (?:\w+ ){0,4}?\w+bilir"
 )
 _CLOSE_BUTTON_RE = re.compile(r"kapat|vazgec|iptal|close|cancel")
 _SURVEY_BUTTON_RE = re.compile(r"gonder|kaydet|oyla|tamamla|basla|katil|doldur|cevapla|yanitla|submit|start")
@@ -173,8 +176,10 @@ def clean_text(text: str) -> str:
 
 def fold(text: str) -> str:
     """Lower case without Turkish letters or accents, so I/ı/İ/i all compare equal."""
-    decomposed = unicodedata.normalize("NFKD", clean_text(text).replace("ı", "i"))
-    return "".join(c for c in decomposed.lower() if not unicodedata.combining(c))
+    folded = unicodedata.normalize("NFKD", clean_text(text).replace("ı", "i")).lower()
+    for mark in filter(unicodedata.combining, set(folded)):  # one pass per mark: a page can be large
+        folded = folded.replace(mark, "")
+    return folded
 
 
 def _parse_doc(page_html: str):
@@ -235,6 +240,8 @@ def _is_survey(page_html: str, url: str) -> bool:
     for form in doc.xpath("//form"):
         if "locale" in f"{form.get('action')} {form.get('id')}".lower():
             continue
+        if form.xpath(".//textarea | .//input[@type='radio']"):
+            return True  # questions, and the page speaks of a survey
         buttons = form.xpath(".//button | .//input[@type='submit' or @type='button'] | .//a[@onclick]")
         labels = [fold(f"{b.text_content()} {b.get('value') or ''}") for b in buttons]
         labels = [label for label in labels if not _CLOSE_BUTTON_RE.search(label)]
@@ -245,7 +252,7 @@ def _is_survey(page_html: str, url: str) -> bool:
         names = [form.get(key) or "" for key in ("id", "name", "action")]
         if not _SURVEY_WORD_RE.search(fold(" ".join([*form.itertext(), *names, *labels]))):
             continue
-        fields = form.xpath(".//textarea | .//select | .//input[@type='radio' or @type='checkbox']")
+        fields = form.xpath(".//select | .//input[@type='checkbox']")
         if fields or any(_SURVEY_BUTTON_RE.search(label) for label in labels):
             return True
     return False

@@ -54,11 +54,12 @@ A page is a survey only if it is not the logged-in page, the login form, the dev
 the wrong-password text, and
 
 - its address contains `anket` or `survey`, or
-- its visible text has a word starting with `anket` or `survey` and a form other than the language form has a
-  button that does more than close, and
-  - the text asks for the survey ("zorunlu anket", "anketi doldurun", "ankete katılın") and does not call it optional,
-  - or the word is inside that form (text, id, name or action) together with a choice, a text area or a button such as
-    "Gönder" or "Kaydet".
+- its visible text has a word starting with `anket` or `survey` and a form other than the language form has
+  - a radio button or a text area,
+  - or a button that does more than close, if the text asks for the survey ("zorunlu anket", "anketi doldurun",
+    "anketin doldurulması zorunludur", "anketi doldurmadan") and does not call it optional,
+  - or such a button, if the word is inside that form (text, id, name or action) together with a select, a checkbox or
+    a button such as "Gönder" or "Kaydet".
 
 An announcement that only mentions a survey does not match. A survey on another host is not followed: that stops the
 login like any foreign redirect.
