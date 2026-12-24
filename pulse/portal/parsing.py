@@ -47,8 +47,14 @@ WRONG_PASSWORD_MARKERS = (
 SURVEY_MARKERS = ("anket", "survey")
 _SURVEY_WORD_RE = re.compile(r"\b(?:anket|survey)")
 _SURVEY_REQUEST_RE = re.compile(
-    r"zorunlu anket|\banket\w* (?:doldur|tamamla|cevapla|yanitla|katil)(?!an|yan|du|di|mis|mus)"
+    r"zorunlu anket|\banket\w* (?:\w+ ){0,2}?(?:doldur|tamamla|cevapla|yanitla|katil)"
+    r"(?:y?[iu]n(?:[iu]z)?\b|mali|maniz (?:gerek|zorunlu|sart|rica)|mak (?:zorunda|gerek))"
 )
+_SURVEY_OPTIONAL_RE = re.compile(
+    r"zorunlu (?:\w+ )?degil|zorunda degil|gerek(?:mez|miyor|memekte|li degil| yok)|istege bagli|gonullu"
+    r"|zorunlu anket\w* (?:yok|kalk|kaldir)"
+)
+_CLOSE_BUTTON_RE = re.compile(r"kapat|vazgec|iptal|close|cancel")
 _SURVEY_BUTTON_RE = re.compile(r"gonder|kaydet|oyla|tamamla|basla|katil|doldur|cevapla|yanitla|submit|start")
 KICK_BUTTON_LABELS = ("sonlandir", "durdur", "end session", "terminate", "disconnect")
 LOGOUT_BUTTON_LABELS = ("end session", "oturumu sonlandir", "cikis", "logout")
@@ -213,8 +219,8 @@ def has_wrong_password_text(page_html: str) -> bool:
 
 
 def _is_survey(page_html: str, url: str) -> bool:
-    """For a page that is neither the login form nor logged in. Device limit and captcha come first."""
-    if has_captcha(page_html) or is_limit_page(page_html, url):
+    """For a page that is neither the login form nor logged in. Everything else that is known comes first."""
+    if has_captcha(page_html) or is_limit_page(page_html, url) or has_wrong_password_text(page_html):
         return False
     if any(m in urlsplit(url).path.lower() for m in SURVEY_MARKERS):
         return True
@@ -225,17 +231,22 @@ def _is_survey(page_html: str, url: str) -> bool:
     text = fold(" ".join(doc.itertext()))
     if not _SURVEY_WORD_RE.search(text):
         return False
+    is_asked = _SURVEY_REQUEST_RE.search(text) and not _SURVEY_OPTIONAL_RE.search(text)
     for form in doc.xpath("//form"):
         if "locale" in f"{form.get('action')} {form.get('id')}".lower():
             continue
-        if form.xpath(".//textarea | .//select | .//input[@type='radio' or @type='checkbox']"):
-            return True
         buttons = form.xpath(".//button | .//input[@type='submit' or @type='button'] | .//a[@onclick]")
-        if buttons and _SURVEY_REQUEST_RE.search(text):
+        labels = [fold(f"{b.text_content()} {b.get('value') or ''}") for b in buttons]
+        labels = [label for label in labels if not _CLOSE_BUTTON_RE.search(label)]
+        if not labels:
+            continue
+        if is_asked:
             return True
-        labels = fold(" ".join(f"{b.text_content()} {b.get('value') or ''}" for b in buttons))
-        own_text = fold(" ".join(form.itertext()))
-        if _SURVEY_BUTTON_RE.search(labels) and _SURVEY_WORD_RE.search(f"{own_text} {labels}"):
+        names = [form.get(key) or "" for key in ("id", "name", "action")]
+        if not _SURVEY_WORD_RE.search(fold(" ".join([*form.itertext(), *names, *labels]))):
+            continue
+        fields = form.xpath(".//textarea | .//select | .//input[@type='radio' or @type='checkbox']")
+        if fields or any(_SURVEY_BUTTON_RE.search(label) for label in labels):
             return True
     return False
 

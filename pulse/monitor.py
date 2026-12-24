@@ -76,8 +76,9 @@ class Monitor(Worker):
         self._open_while_offline = False  # it was seen open although the internet did not work
         self._portal_misses = 0  # status reads in a row without a usable page, while not online
         self._posts = self._failed_runs = 0  # unattended password POSTs and posting runs since the last success
+        self._survey_posts = 0  # the POSTs a survey answered; they are not in `_posts`
         self._survey_known = False  # the user has been told; until a session is seen open
-        self._survey_rounds = 0  # unattended logins that ended at a survey after a password POST, since then
+        self._survey_seen_at = float("-inf")
         self._portal_at = float("-inf")
         self._next_check = now
         self._checking = self._fresh = False
@@ -287,13 +288,14 @@ class Monitor(Worker):
         """Follow the survey on the status page. True if the user has to be told about it."""
         with self._lock:
             if status.survey:
+                self._survey_seen_at = self._mono()
                 self._move(Event.SURVEY, message=MSG_SURVEY)
                 if self._intent.state is not State.SURVEY or self._survey_known:
                     return False
                 self._survey_known = True
                 return True
             if status.authenticated:
-                self._survey_known, self._survey_rounds = False, 0
+                self._survey_known = False
             if status.authenticated or status.login_page:
                 self._move(Event.SURVEY_DONE, reason="open" if status.authenticated else "")
             return False
@@ -344,7 +346,7 @@ class Monitor(Worker):
         return None
 
     def _reset_posts(self) -> None:
-        self._posts = self._failed_runs = 0
+        self._posts = self._failed_runs = self._survey_posts = 0
 
     def _remember(self, status: PortalStatus) -> None:
         online = self.facts.internet["online"]

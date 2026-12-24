@@ -50,20 +50,22 @@ exists, and the first words to look for, come from UruxUs/gsb-pulse (MIT, commit
 `core/monitor.py`). Its real markup, address and place in the login are unknown here; the rules below and the page in
 `tests/fakeportal` are guesses.
 
-A page is a survey only if it is not the logged-in page, the login form, the device-limit page or a captcha, and
+A page is a survey only if it is not the logged-in page, the login form, the device-limit page, a captcha or a page with
+the wrong-password text, and
 
 - its address contains `anket` or `survey`, or
-- its visible text has a word starting with `anket` or `survey` and a form other than the language form has
-  - a choice or a text area,
-  - or a button, and the text asks for it ("zorunlu anket", "anketi doldurun", "ankete katılın"),
-  - or a button such as "Gönder" or "Kaydet", and the word is inside that form.
+- its visible text has a word starting with `anket` or `survey` and a form other than the language form has a
+  button that does more than close, and
+  - the text asks for the survey ("zorunlu anket", "anketi doldurun", "ankete katılın") and does not call it optional,
+  - or the word is inside that form (text, id, name or action) together with a choice, a text area or a button such as
+    "Gönder" or "Kaydet".
 
 An announcement that only mentions a survey does not match. A survey on another host is not followed: that stops the
 login like any foreign redirect.
 
 What the client does (ours): the login ends as `survey_required`, and nothing on the page is filled in or sent. If the
-survey answered the password POST, the password counts as accepted, so it is no failed attempt. It is still not
-marked as proven, because the portal may show the survey before it checks the password.
+survey answered the password POST, it is not counted as a failed attempt. The password is still not marked as
+proven, because the portal may show the survey before it checks the password; docs/ARCHITECTURE.md has the limits.
 
 ## Quota page (inherited labels, fixtures simplified)
 

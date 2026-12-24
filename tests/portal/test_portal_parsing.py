@@ -166,7 +166,8 @@ BUTTON = '<form id="f"><button>{}</button></form>'
     ("<body><p>LÜTFEN ANKETİ TAMAMLAYINIZ</p>" + BUTTON.format("Tamam") + "</body>", ""),
     ("<body><p>Ankete katılmanız gerekiyor</p>" + BUTTON.format("İleri") + "</body>", ""),
     ('<body><form id="f"><h1>Değerlendirme Anketi</h1><input type="submit" value="GÖNDER"/></form></body>', ""),
-    ('<body><h1>Survey</h1><form id="f"><textarea name="a"></textarea></form></body>', ""),
+    ('<body><form id="f"><h1>Survey</h1><textarea name="a"></textarea><button>Next</button></form></body>', ""),
+    ("<body><p>Anketi doldurmanız gerekmektedir</p>" + BUTTON.format("Devam") + "</body>", ""),
 ])
 def test_survey_page(html, url):
     st = p.parse_index_page(html, url)
@@ -183,6 +184,18 @@ NOTE = "<p>Zorunlu anket: lütfen anketi doldurun</p>"
     ("<body><p>Memnuniyet anketi</p>" + BUTTON.format("Kapat") + "</body>", ""),
     (f'<body>{NOTE}<form id="localeForm"><button>TR</button></form></body>', ""),
     ("<body><p>Banket salonu</p>" + '<form id="f"><select name="a"></select></form></body>', ""),
+    ("<body><p>Ankete katılmak zorunlu değildir</p>" + BUTTON.format("Kapat") + "</body>", ""),
+    ("<body><p>Ankete katılmak zorunlu değildir</p>" + BUTTON.format("Devam") + "</body>", ""),
+    ("<body><p>Anketi doldurmanız gerekmez</p>" + BUTTON.format("Devam") + "</body>", ""),
+    ("<body><p>Ankete katılmayın</p>" + BUTTON.format("Devam") + "</body>", ""),
+    ("<body><p>Zorunlu anket yoktur</p>" + BUTTON.format("Devam") + "</body>", ""),
+    ('<body><p>Anket sonuçları</p><form id="f"><input type="checkbox" name="a"/>Beni hatırla'
+     '<button>Gönder</button></form></body>', ""),
+    ('<body><p>Anket sonuçları</p><form id="f"><select name="dil"><option>TR</option></select>'
+     '<button>Seç</button></form></body>', ""),
+    ('<body><form id="f"><p>Anket sonuçları</p><input type="checkbox" name="a"/>Bir daha gösterme'
+     '<button>Kapat</button></form></body>', ""),
+    (SURVEY.replace("<h2>", "<p>Kullanıcı adı veya şifre hatalı.</p><h2>"), ""),
     (f"<body><!-- {NOTE} --><script>'{NOTE}'</script>{BUTTON.format('Gönder')}</body>", ""),
     # something else comes first
     (EN_INDEX.replace("<body>", "<body>" + NOTE), "https://x/anket.html"),

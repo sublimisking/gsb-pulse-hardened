@@ -6,9 +6,12 @@ from dataclasses import replace
 import logging
 from typing import Any
 
-from pulse.intent import LOGIN_GAP_SECONDS, Event, State, autopilot_action, known_captive, network_kind
+from pulse.intent import (
+    LOGIN_GAP_SECONDS, SURVEY_REASON, SURVEY_SILENT_SECONDS, Event, autopilot_action, known_captive, network_kind,
+    pause_reason,
+)
 from pulse.monitor import CHECK_LIMIT, SURVEY_TITLE, Monitor, PendingKick
-from pulse.portal.client import MSG_NOT_ACCEPTED, KickTicket, LoginResult
+from pulse.portal.client import MSG_NOT_ACCEPTED, MSG_SURVEY, KickTicket, LoginResult
 from pulse.portal.parsing import PortalStatus, fold
 from pulse.store.vault import Credentials, DecryptError
 from pulse.system.wifi import normalize_bssid
@@ -22,6 +25,7 @@ TIMER_GRACE_SECONDS = 180.0  # for a Wi-Fi gap, or for the network to come back 
 SLEEP_GAP_SECONDS = 60.0  # no round for this long: the PC was asleep
 MAX_UNVERIFIED_POSTS = 6
 UNVERIFIED_POSTS_PER_RUN = 2
+MAX_UNVERIFIED_SURVEY_POSTS = 3  # on top: a survey proves nothing, so the two limits together bound every pattern
 MANY_POSTS = 40
 RECENT_SECONDS = 86400.0
 
@@ -157,13 +161,14 @@ class Engine(Monitor):
             return
         now = self._mono()
         with self._lock:
-            survey = self._intent.state is State.SURVEY  # then it may only look behind WARP
-            allowed = (survey or self._intent.allows(now)) and not self._open_kick() and not self._logout_due()
+            ready = self._intent.allows(now)
+            survey = not ready and pause_reason(self._intent) == SURVEY_REASON  # no login, but it may look or join
+            allowed = (ready or survey) and not self._open_kick() and not self._logout_due()
             facts = self.facts
         settings = self.vault.settings()
         if allowed and self.vault.active_account_id() and now - self._last_try >= LOGIN_GAP_SECONDS:
             action = autopilot_action(settings, facts)
-            if survey and action != "probe":
+            if survey and action not in ("probe", "wifi"):
                 return
             if action == "login" or (action == "probe" and self._probe_backoff.ready(now)):
                 self._last_try = now
@@ -390,9 +395,12 @@ class Engine(Monitor):
         hooks = {"on_progress": self.progress, "cancelled": self._interrupt.is_set}
         limit = None
         # A click always tries everything.
-        maybe_open = unattended and (self._survey_known or (self._maybe_open and not self._session_ended()))
+        survey_open = self._mono() - self._survey_seen_at < SURVEY_SILENT_SECONDS
+        maybe_open = unattended and (survey_open or (self._maybe_open and not self._session_ended()))
         if unattended and not creds.verified:
             limit = min(UNVERIFIED_POSTS_PER_RUN, max(0, MAX_UNVERIFIED_POSTS - self._posts))
+            if self._survey_posts >= MAX_UNVERIFIED_SURVEY_POSTS:
+                limit = 0
 
         def attempt() -> LoginResult:
             if confirmed:
@@ -457,7 +465,8 @@ class Engine(Monitor):
         unattended = settings is None
         is_open = status in ("connected", "already_connected")
         if unattended and not is_open:  # an open session is no rejection, whoever owns it
-            self._posts += result.posts
+            self._posts += result.posts - result.survey_after_post
+            self._survey_posts += result.survey_after_post
         if result.accepted or status == "connected":
             self._reset_posts()
             try:
@@ -496,7 +505,7 @@ class Engine(Monitor):
             self._move(Event.PASSWORD_REJECTED, reason="password_rejected", message=PAUSED_BY_REJECTION)
         elif status == "survey_required":
             level = "warn"
-            self._wait_for_survey(result, unattended)
+            self._wait_for_survey(result, creds, unattended)
         else:
             level = "warn" if status == "captcha_required" else "error"
             self._move(Event.FAILED, reason=status)
@@ -504,16 +513,17 @@ class Engine(Monitor):
         self.log.add(level, message)
         return {"ok": False, "status": status, "message": message}
 
-    def _wait_for_survey(self, result: LoginResult, unattended: bool) -> None:
+    def _survey_wait(self, creds: Credentials) -> str:
+        if not creds.verified and self._survey_posts >= MAX_UNVERIFIED_SURVEY_POSTS:
+            return "survey_stop"
+        return f"survey_{min(max(self._survey_posts, 1), 3)}"
+
+    def _wait_for_survey(self, result: LoginResult, creds: Credentials, unattended: bool) -> None:
         """The password is not marked as proven: the portal may show the survey whatever password was sent."""
-        if result.survey_after_post:
-            self._reset_posts()
         with self._lock:
             is_new, self._survey_known = not self._survey_known, True
-            if unattended and result.posts:
-                self._survey_rounds += 1
-            wait = f"survey_{min(max(self._survey_rounds, 1), 3)}" if result.posts else ""
-            self._move(Event.SURVEY, reason=wait, message=result.message)
+            self._survey_seen_at = self._mono()
+            self._move(Event.SURVEY, reason=self._survey_wait(creds) if result.posts else "", message=result.message)
             self.update(portal=PortalStatus(True, False, survey=True, fetched_at=self._clock()))
             self._portal_at = self._mono()
         if is_new and unattended:
@@ -524,6 +534,9 @@ class Engine(Monitor):
         verified = creds.verified
         if not verified and self._posts >= MAX_UNVERIFIED_POSTS:
             self._move(Event.PASSWORD_REJECTED, reason="not_accepted_stopped", message=STOPPED_AFTER_POSTS)
+            return
+        if self._survey_wait(creds) == "survey_stop":
+            self._move(Event.SURVEY, reason="survey_stop", message=MSG_SURVEY)
             return
         if not result.posts:
             return
@@ -543,7 +556,7 @@ class Engine(Monitor):
         with self._lock:
             self._kick = None
             self._move(Event.LOGGED_IN)
-            self._survey_known, self._survey_rounds = False, 0
+            self._survey_known = False
         self._last_connected = self._mono()
         if result.status == "connected":
             self._session_account = account_id
@@ -625,7 +638,6 @@ class Engine(Monitor):
         if account_id == self.vault.active_account_id():
             with self._lock:
                 self._reset_posts()
-                self._survey_rounds = 0
                 self._move(Event.ACCOUNT_CHANGED)
         self.publish()
         self.wake()

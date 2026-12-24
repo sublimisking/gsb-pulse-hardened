@@ -42,6 +42,10 @@ MSG_TLS = (
 MSG_WRONG_PASSWORD = "Kimlik numarası veya şifre yanlış."
 MSG_NOT_ACCEPTED = "Giriş kabul edilmedi. Kimlik numarası veya şifre yanlış olabilir."
 MSG_SURVEY = "Yurdun giriş sayfası sizden bir anket istiyor. Sayfayı tarayıcıda açıp anketi doldurun."
+MSG_LOGOUT_SURVEY = (
+    "Oturum kapatılamadı: giriş sayfası önce bir anket istiyor. "
+    "Sayfayı tarayıcıda açıp anketi doldurun, sonra oturumu yeniden kapatın."
+)
 MSG_KICKED = "Diğer cihazın bağlantısı kapatıldı, internete bağlandınız."
 
 _logger = logging.getLogger("pulse")
@@ -653,6 +657,8 @@ class PortalClient:
         page = self._get_ok(session, INDEX, 8.0)
         if parsing.has_login_form(page.text):
             return LogoutResult(True, "Zaten açık bir oturum yok.", had_session=False)
+        if parsing.parse_index_page(page.text, page.url).survey:
+            return LogoutResult(False, MSG_LOGOUT_SURVEY)
         form = parsing.parse_logout_form(page.text)
         if form is None:
             return LogoutResult(False, "Oturum kapatılamadı: giriş sayfasında kapatma düğmesi bulunamadı.")
@@ -677,8 +683,11 @@ class PortalClient:
             if wait:
                 self._sleep(wait)
             try:
-                if parsing.has_login_form(self._get_ok(session, INDEX, 8.0).text):
+                page = self._get_ok(session, INDEX, 8.0)
+                if parsing.has_login_form(page.text):
                     return LogoutResult(True, "Oturum kapatıldı.")
+                if parsing.parse_index_page(page.text, page.url).survey:
+                    return LogoutResult(False, MSG_LOGOUT_SURVEY)
             except _NetworkError:
                 pass
         return LogoutResult(False, "Giriş sayfası oturumun kapandığını doğrulamadı.")

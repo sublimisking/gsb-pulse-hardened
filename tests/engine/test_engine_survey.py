@@ -2,6 +2,7 @@
 
 import pytest
 
+from pulse.engine import MAX_UNVERIFIED_POSTS
 from pulse.monitor import SURVEY_TITLE
 from pulse.portal.client import MSG_SURVEY
 from tests.fakeportal import TC
@@ -58,6 +59,7 @@ def test_after_login_one_password_is_enough(home, portal):
 
 def test_seen_only_after_the_password_it_is_sent_ever_more_rarely(home, portal):
     """The status page shows the login form all the time, so its end cannot be seen there."""
+    home.service._vault.mark_password_verified(home.service._vault.credentials())
     portal.scenario.survey = "post"
     counts = []
     for seconds in (500, 200, 1600, 400, 6900, 500):  # sent at about 0, 600, 2400 and 9600 seconds
@@ -72,16 +74,80 @@ def test_seen_only_after_the_password_it_is_sent_ever_more_rarely(home, portal):
 
 
 def test_a_survey_neither_counts_against_the_password_nor_proves_it(home, portal):
-    """A portal may show it before it looks at the password; a wrong one must still stop after 6 attempts."""
+    """A portal may show it before it looks at the password. Only the POST it answered is taken back."""
     portal.scenario.survey, portal.scenario.wrong_password = "post", "silent"
     portal.accounts[TC] = "baska"
     home.engine._posts = 5
     home.run(60)
-    assert (portal.credential_posts, home.engine._posts, home.intent) == (1, 0, "survey") and not verified(home)
+    assert (portal.credential_posts, home.engine._posts, home.intent) == (1, 5, "survey") and not verified(home)
     portal.scenario.survey = None
     home.run(6 * HOUR)
-    assert portal.credential_posts == 1 + 6 and home.intent == "rejected"
+    assert portal.credential_posts == 1 + 1 and home.intent == "rejected"
     assert shown(home) == "not_accepted_stopped" and not verified(home)
+
+
+SURVEY_POSTS = 3
+BOUND = MAX_UNVERIFIED_POSTS + SURVEY_POSTS  # unattended POSTs of a password that was never accepted: 6 + 3 = 9
+
+
+@pytest.mark.parametrize("silent_status", [False, True])
+@pytest.mark.parametrize("every", [1, 2, 3, 6])
+def test_an_unverified_password_stops_in_every_pattern(home, portal, every, silent_status):
+    """A survey on every n-th POST, silent refusals between them: at most 6 refused and 3 answered by a survey."""
+    portal.scenario.survey, portal.scenario.survey_every = "post", every
+    portal.scenario.wrong_password = "silent"
+    portal.accounts[TC] = "baska"
+    home.service.update_settings({"check_interval_sec": 120})
+    if silent_status:
+        portal.fail("close", 10**6, path="/")
+    home.run(12 * HOUR)
+    posts = portal.credential_posts
+    assert SURVEY_POSTS <= posts <= BOUND
+    assert home.intent in ("rejected", "cooldown", "survey") and not verified(home)
+    home.wifi.connected = False
+    home.run(300)
+    home.wifi.connected = True
+    home.run(12 * HOUR)
+    assert portal.credential_posts == posts
+    home.service.connect()  # posts by itself, but gives no new unattended attempts
+    clicked = portal.credential_posts
+    home.run(3 * HOUR)
+    assert portal.credential_posts == clicked
+
+
+def test_wifi_is_joined_again_while_a_survey_is_open(home, portal):
+    home.service.update_settings({"auto_switch_wifi": True})
+    portal.scenario.survey = "login"
+    home.run(60)
+    home.wifi.connected, home.net = False, "offline"
+    home.run(120)
+    assert ("connect", "GSBWIFI") in home.wifi.calls and home.wifi.connected
+    home.net = "auto"
+    home.run(120)
+    assert shown(home) == "survey_required" and portal.credential_posts == 0
+
+
+def test_a_status_page_that_never_answers_does_not_end_the_automatic_login(home, portal):
+    portal.scenario.survey = "login"
+    home.run(60)
+    portal.scenario.survey = None
+    portal.fail("close", 10**6, path="/")
+    home.run(400)
+    assert portal.credential_posts == 0 and shown(home) == "survey_required"
+    home.run(400)
+    assert portal.credential_posts == 1 and portal.sessions == {"this": TC}
+
+
+def test_the_logout_timer_names_the_survey_and_keeps_trying(home, portal):
+    home.run(30)
+    home.service.set_auto_logout(1)
+    portal.scenario.survey = "session"
+    home.run(200)
+    message = [n["message"] for n in home.of("notify") if n["title"] == "Oturum kapatılamadı"]
+    assert len(message) == 1 and "anket" in message[0] and home.state["auto_logout_at"]
+    portal.scenario.survey = None
+    home.run(130)
+    assert portal.sessions == {} and home.state["auto_logout_at"] is None and home.intent == "paused_logout"
 
 
 def test_a_click_tries_at_once(home, portal):

@@ -41,9 +41,9 @@ TRANSITIONS: dict[Event, dict[State, State]] = {
     Event.LOGGED_IN: dict.fromkeys(State, _S.ACTIVE),
     # A rejected password stays rejected: a Wi-Fi rejoin must not post it again.
     Event.LOGOUT: dict.fromkeys((_S.ACTIVE, _S.YIELDED, _S.COOLDOWN, _S.PAUSED_LOGOUT, _S.SURVEY), _S.PAUSED_LOGOUT),
-    Event.OTHER_DEVICE: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN), _S.YIELDED),
+    Event.OTHER_DEVICE: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN, _S.SURVEY), _S.YIELDED),
     Event.PASSWORD_REJECTED: dict.fromkeys(State, _S.REJECTED),
-    Event.FAILED: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN), _S.COOLDOWN),
+    Event.FAILED: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN, _S.SURVEY), _S.COOLDOWN),
     Event.WIFI_REJOINED: dict.fromkeys((_S.PAUSED_LOGOUT, _S.YIELDED), _S.ACTIVE),
     Event.ACCOUNT_CHANGED: dict.fromkeys((_S.REJECTED, _S.SURVEY), _S.ACTIVE),
     Event.SURVEY: dict.fromkeys((_S.ACTIVE, _S.COOLDOWN, _S.SURVEY), _S.SURVEY),
@@ -69,7 +69,9 @@ SURVEY_WAITS = {  # before the password is sent again after a survey answered it
     "survey_1": 600.0,  # void once the status page shows the survey too: then its end can be seen there
     "survey_2": 1800.0,
     "survey_3": 7200.0,
+    "survey_stop": float("inf"),  # a password that was never accepted: only the user or an open session goes on
 }
+SURVEY_SILENT_SECONDS = 600.0  # not seen for this long: the status page can no longer tell, a login may
 SURVEY_REASON = "survey_required"
 DEFAULT_COOLDOWN = 30.0
 
@@ -83,7 +85,7 @@ class Intent:
     waiting: Intent | None = None  # the cooldown a logout interrupted; a Wi-Fi rejoin goes back to it
 
     def allows(self, now: float) -> bool:
-        return self.state is State.ACTIVE or (self.state is State.COOLDOWN and now >= self.until)
+        return self.state is State.ACTIVE or (self.state in (State.COOLDOWN, State.SURVEY) and now >= self.until)
 
 
 def transition(intent: Intent, event: Event, now: float, *, reason: str = "", message: str = "") -> Intent:
@@ -129,7 +131,8 @@ def _survey(intent: Intent, event: Event, now: float, reason: str, message: str)
         wait = wait if wait and wait.until > gate.until else gate
     elif wait and wait.reason == "survey_1":
         wait = None
-    return Intent(target, message=message, reason=SURVEY_REASON, waiting=wait)
+    until = max(now + SURVEY_SILENT_SECONDS, wait.until if wait else 0.0)
+    return Intent(target, until, message, SURVEY_REASON, wait)
 
 
 def pause_reason(intent: Intent) -> str:

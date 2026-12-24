@@ -17,9 +17,9 @@ A, P, Y, R, C, S = State.ACTIVE, State.PAUSED_LOGOUT, State.YIELDED, State.REJEC
     (Event.USER_CONNECT,      (A, A, A, A, A, A)),
     (Event.LOGGED_IN,         (A, A, A, A, A, A)),
     (Event.LOGOUT,            (P, P, P, R, P, P)),
-    (Event.OTHER_DEVICE,      (Y, P, Y, R, Y, S)),
+    (Event.OTHER_DEVICE,      (Y, P, Y, R, Y, Y)),
     (Event.PASSWORD_REJECTED, (R, R, R, R, R, R)),
-    (Event.FAILED,            (C, P, Y, R, C, S)),
+    (Event.FAILED,            (C, P, Y, R, C, C)),
     (Event.WIFI_REJOINED,     (A, A, A, R, C, S)),
     (Event.ACCOUNT_CHANGED,   (A, P, Y, A, C, A)),
     (Event.SURVEY,            (S, P, Y, R, S, S)),
@@ -80,7 +80,15 @@ def test_wait_after_a_survey_answered_the_password(reason, seconds):
     assert (seen == Intent()) == (reason == "survey_1")
 
 
-@pytest.mark.parametrize("state", [P, Y, R, S])
+def test_a_survey_nobody_sees_any_more_ends_when_its_wait_is_due():
+    seen = survey(survey(Intent(), 0.0), 500.0)
+    assert not seen.allows(1099.0) and seen.allows(1100.0)
+    assert not survey(Intent(), 0.0, "survey_3").allows(7199.0) and survey(Intent(), 0.0, "survey_3").allows(7200.0)
+    assert transition(seen, Event.FAILED, 510.0) == seen  # not shortened by another failure
+    assert not survey(Intent(), 0.0, "survey_stop").allows(1e12)
+
+
+@pytest.mark.parametrize("state", [P, Y, R])
 def test_time_alone_ends_only_a_cooldown(state):
     assert not Intent(state).allows(1e12)
 

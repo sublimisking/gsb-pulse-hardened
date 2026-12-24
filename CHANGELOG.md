@@ -5,8 +5,11 @@ Versions before 3.0.0 belong to [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb
 ## 3.2.1 (2026-12-24)
 
 - The portal's mandatory survey page is recognised and explained. The app never fills it in: one button opens the
-  page in the browser, and automatic login waits without sending the password and goes on when the survey is done.
+  page in the browser. Automatic login sends no password while the status page shows the survey. If the survey only
+  appears after the password, it sends it again after 10 min, 30 min, then every 2 h; a password that was never
+  accepted is sent no more after its third survey.
 - A survey after a login does not count as a refused password.
+- Logout and the logout timer name the survey when it is in the way.
 - Recognition is untested against a real survey. The hints come from UruxUs/gsb-pulse, see docs/PORTAL.md.
 
 ## 3.2.0 (2026-12-24)

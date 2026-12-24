@@ -45,6 +45,7 @@ class Scenario:
     survey: str | None = None  # "login" (before the login form) | "session" (instead of the main page) | "post" (only
     #                            as the answer to a login POST, before the password is checked)
     survey_left: int = 10**9  # it counts as filled in after this many views
+    survey_every: int = 1  # "post" only: every n-th login POST gets it, the others are checked
     survey_style: str = "redirect"  # redirect (to its own address) | page
     announcement: bool = False  # without a session, / is a notice that mentions a survey
     kick_result: str = "ok"  # ok | error | login_redirect | login_302 | http500
@@ -435,7 +436,7 @@ class _Exchange:
         account, password = form["j_username"], form["j_password"]
         if self.s.captcha == "result":
             return self._login_page(captcha=True)
-        if self._survey_due("post"):
+        if self._survey_due("post") and self.p.credential_posts % self.s.survey_every == 0:
             return self._ask_survey()
         if self.p.accounts.get(account) != password:
             if self.s.wrong_password == "page":

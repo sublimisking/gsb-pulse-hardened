@@ -568,3 +568,23 @@ def test_a_notice_about_a_survey_does_not_stop_the_login(portal, client):
     assert client.login(creds()).status == "connected"
     portal.scenario.packages = [("Zorunlu anket: anketi doldurun", 5120.0, 100.0)]
     assert client.status().authenticated
+
+
+def test_wrong_password_text_wins_over_a_survey_notice(portal, client, monkeypatch):
+    survey_page = pages.survey_page
+    monkeypatch.setattr(pages, "survey_page", lambda *a: survey_page(*a).replace(
+        "<h2>", "<p>Kullanıcı adı veya şifre hatalı.</p><h2>"))
+    portal.scenario.survey, portal.scenario.survey_style = "post", "page"
+    result = client.login(creds("yanlis"))
+    assert (result.status, result.message) == ("invalid_credentials", client_module.MSG_WRONG_PASSWORD)
+
+
+@pytest.mark.parametrize("style", ["redirect", "page"])
+def test_logout_behind_a_survey_says_what_to_do(portal, client, style):
+    portal.login_device("this")
+    portal.scenario.survey, portal.scenario.survey_style = "session", style
+    result = client.logout()
+    assert not result.confirmed and "anket" in result.message and "tarayıcıda" in result.message
+    assert portal.logout_posts == 0 and portal.survey_posts == 0
+    portal.scenario.survey = None
+    assert client.logout().confirmed

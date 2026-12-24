@@ -270,7 +270,7 @@ def cards_only_say_what_is_known(page):
     assert "olabilir" in other["title"] and "otomatik bağlanma açık olabilir" in other["text"]
 
     survey = {**login, "autopilot": {"reason": "survey_required"}}
-    assert "kendiliğinden bağlanır" in _describe(page, survey)["text"]
+    assert "kendiliğinden gelmezse \"Anketi doldurdum" in _describe(page, survey)["text"]
     manual = _describe(page, {**survey, "settings": {**SNAPSHOT["settings"], "auto_pilot": False}})
     assert manual["title"] == "Yurt sizden bir anket istiyor" and manual["text"].endswith("sonra yeniden deneyin.")
     assert _describe(page, login, "survey_required")["title"] == "Giriş yapmanız gerekiyor"  # over by now

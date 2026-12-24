@@ -40,7 +40,7 @@
     credentials_unreadable: UNREADABLE,
     survey_required: {
       title: "Yurt sizden bir anket istiyor",
-      text: "Giriş sayfasını tarayıcıda açıp anketi doldurun, uygulama sonra kendiliğinden bağlanır.",
+      text: "Giriş sayfasını tarayıcıda açıp anketi doldurun. Bağlantı kendiliğinden gelmezse \"Anketi doldurdum, yeniden dene\"ye basın.",
       button: "Anketi tarayıcıda aç", action: "openPortal", alt: "Anketi doldurdum, yeniden dene",
     },
     other_app: {
