@@ -1,12 +1,12 @@
 # Architecture
 
-GSB Pulse is a Python 3.13 desktop app for Windows. The window is WebView2 (through pywebview)
+GSB Pulse Hardened is a Python 3.13 desktop app for Windows. The window is WebView2 (through pywebview)
 and shows a local HTML page; all work happens in Python.
 
 ```
 ui/ (page)  <-- bridge -->  host/  -->  pulse.service  -->  pulse.engine  -->  pulse.portal  -->  wifi.gsb.gov.tr
                                                                  |---------->  pulse.system   -->  Windows
-                                                                 '---------->  pulse.store    -->  %APPDATA%\GSBPulse
+                                                                 '---------->  pulse.store    -->  %APPDATA%\GSBPulseHardened
 ```
 
 ## Modules
@@ -24,8 +24,10 @@ ui/ (page)  <-- bridge -->  host/  -->  pulse.service  -->  pulse.engine  -->  p
 | `pulse/intent.py` | What Auto-Pilot wants to do: states, events, transitions, waits |
 | `pulse/snapshot.py` | Facts and the state object the page renders |
 | `pulse/portal/` | HTTP client, page parsers, TLS contexts, bundled intermediates |
-| `pulse/store/` | DPAPI account store, settings table, redacted log |
-| `pulse/system/` | Wi-Fi (WLAN API), DNS, WARP, connectivity probes, traffic, autostart, paths |
+| `pulse/store/` | DPAPI account store, settings table, redacted log, one-time takeover of older data |
+| `pulse/update.py` | Manual update check |
+| `pulse/version.py` | Name, version and repository |
+| `pulse/system/` | Wi-Fi (WLAN API), DNS, WARP, connectivity probes, traffic, autostart, paths, detection of the original app |
 | `ui/` | `app.js` rendering, `status.js` wording per state, `tour.js` tutorial |
 
 ## Threads
@@ -34,7 +36,7 @@ ui/ (page)  <-- bridge -->  host/  -->  pulse.service  -->  pulse.engine  -->  p
 |---|---|
 | main | WebView2 GUI loop |
 | `pulse-worker` | Runs every operation, one at a time. A user command interrupts an unattended login |
-| `pulse-ticker` | Once a second: traffic sample, restarts a dead worker |
+| `pulse-ticker` | Once a second: traffic sample, looks for the original app, restarts a dead worker |
 | `pulse-check` | Short-lived background check (Wi-Fi, internet, portal, WARP, DNS). A result is dropped if an operation started or ended meanwhile |
 | `pulse-ui-push` | Sends events to the page; nothing is queued while the window is hidden |
 | `pulse-tray`, `pulse-show` | Tray icon loop; "show yourself" signal from a second start |
@@ -71,6 +73,18 @@ Waits after a password was sent without success run from 2 to 30 minutes; other 
 seconds to 5 minutes. A running wait is never shortened. A password the portal never accepted is
 sent at most 6 times unattended before Auto-Pilot stops.
 
+## Next to the original GSB Pulse
+
+The installer, folders, mutex, show signal and Run value have their own names, so neither app replaces the other.
+
+**Data.** `pulse/store/takeover.py` runs before anything creates `%APPDATA%\GSBPulseHardened`. If only
+`%APPDATA%\GSBPulse` exists, it copies `config.json` and `quota_history.json` into a temporary folder and
+renames that. Damaged files are skipped and the app starts empty. The old folder is only read. `dns.json` is not
+copied: each app restores only the DNS change it made itself, so no change is undone twice.
+
+**Session.** Both apps would sign in to the same portal session. While the mutex of the original exists
+(`pulse/system/original.py`), Auto-Pilot starts nothing and the page says why. A click still connects.
+
 ## Trust boundaries
 
 **Network.** The Wi-Fi is open, so everything on it is untrusted. The portal client accepts only
@@ -79,16 +93,18 @@ environment, and verifies certificate and host name against the Windows store, t
 `tls_chain_fallback`) against `certifi` roots with two bundled intermediates. Intermediates are
 never trust anchors. A certificate failure means nothing is sent. Portal HTML is data: it is parsed,
 never rendered in the app window. Connectivity probes are plain HTTP and only decide whether to look
-at the portal.
+at the portal. The update check is one HTTPS request to `api.github.com` per click, without redirects; only a
+version number is taken from the answer.
 
 **Page to Python.** pywebview gets plain closures, not an object, so only listed names exist.
 Arguments are type-checked. The page is a local file with a Content-Security-Policy, and navigation
-away from it and new windows are refused.
+away from it and new windows are refused. Addresses opened in the browser are constants; the issue form gets
+the app and Windows versions as its only parameters.
 
 **Disk.** TC number and password are DPAPI-encrypted for the current user. Holder name, label and
 quota history are plain text. Logs pass through one redactor before they reach the file or the UI.
 
-**Elevation.** Changing DNS starts one elevated PowerShell that runs `netsh` with arguments built
+**Elevation.** The app runs without administrator rights. Changing DNS starts one elevated PowerShell that runs `netsh` with arguments built
 only from integers and validated IPv4 addresses, and checks the result afterwards.
 
 **Out of scope.** Code running as the same Windows user.

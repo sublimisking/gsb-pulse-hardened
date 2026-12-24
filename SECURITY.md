@@ -17,5 +17,5 @@ Türkçe: açığı herkese açık bir issue olarak yazmayın. Deponun **Securit
 
 | Version | Supported |
 |---|---|
-| 3.1.x | yes |
+| 3.2.x | yes |
 | older | no |

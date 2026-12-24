@@ -1,8 +1,8 @@
-# GSB Pulse (hardened)
+# GSB Pulse Hardened
 
 Türkçe | [English](README.en.md)
 
-GSB Pulse, yurt Wi-Fi'sinin (`wifi.gsb.gov.tr`) giriş işini Windows'ta sizin yerinize yapar ve kalan kotanızı gösterir. Bağlantı düşerse yeniden bağlanır; başka bir cihazınız bağlıysa, varsayılan ayarda, onun bağlantısını kesmeden önce size sorar.
+GSB Pulse Hardened, yurt Wi-Fi'sinin (`wifi.gsb.gov.tr`) giriş işini Windows'ta sizin yerinize yapar ve kalan kotanızı gösterir. Bağlantı düşerse yeniden bağlanır; başka bir cihazınız bağlıysa, varsayılan ayarda, onun bağlantısını kesmeden önce size sorar.
 
 Gençlik ve Spor Bakanlığı'nın (GSB) resmi bir ürünü değildir ve bakanlıkla bir bağı yoktur. Yalnızca kendi hesabınız için kullanın.
 
@@ -32,23 +32,29 @@ Görüntülerdeki veriler örnek veridir.
 
 Windows 10 veya 11 (64 bit) ve [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) gerekir. Güncel Windows'ta WebView2 genelde kuruludur.
 
-Bu deponun Releases sayfasından birini indirin:
+Bu deponun [Releases](https://github.com/sublimisking/gsb-pulse-hardened/releases) sayfasından birini indirin:
 
-- `GSB-Pulse-Setup.exe`: kullanıcı hesabınıza kurulur, yönetici izni istemez.
-- `GSB-Pulse-Tasinabilir.exe`: kurulum yapmadan tek dosya olarak çalışır.
+- `GSB-Pulse-Hardened-Setup.exe`: kullanıcı hesabınıza kurulur, yönetici izni istemez.
+- `GSB-Pulse-Hardened-Tasinabilir.exe`: kurulum yapmadan tek dosya olarak çalışır.
 
 Dosyalar kod imzalı değil. Windows SmartScreen "Windows bilgisayarınızı korudu" diyebilir. Çalıştırmadan önce SHA-256 değerini yanındaki `.sha256` dosyasıyla karşılaştırın (PowerShell):
 
 ```powershell
-Get-FileHash .\GSB-Pulse-Setup.exe -Algorithm SHA256
+Get-FileHash .\GSB-Pulse-Hardened-Setup.exe -Algorithm SHA256
 ```
 
 Değer aynıysa "Ek bilgi" ve "Yine de çalıştır" ile devam edebilirsiniz. Bu karşılaştırma dosyanın bozulmadan indiğini gösterir. Dosyayı kimin ürettiğini kanıtlamaz. Emin olmak isterseniz kaynaktan kendiniz derleyin.
 
+### Eski GSB Pulse'tan geçiş
+
+Bu uygulama özgün GSB Pulse'tan ayrı kurulur; onu kaldırmaz, güncellemez ve ayarlarını değiştirmez. İlk açılışta `%APPDATA%\GSBPulse` klasörü varsa hesaplarınız, ayarlarınız ve kota geçmişiniz bir kez kopyalanır ve bu size söylenir. Eski klasör yalnızca okunur, silinmez. Eski uygulamanın değiştirdiği DNS ayarının kaydı kopyalanmaz: o ayarı yine eski uygulama geri alır.
+
+İki uygulamayı aynı anda çalıştırmayın. Özgün GSB Pulse açıkken bu uygulama uyarı gösterir ve kendiliğinden giriş yapmaz.
+
 ## Güvenlik tasarımı
 
 - Giriş sayfasına yalnız sertifikası doğrulanmış HTTPS ile bağlanılır. Bunu kapatan bir ayar yoktur. Doğrulama olmazsa şifre gönderilmez.
-- Kimlik numarası ve şifre Windows DPAPI ile, o kullanıcı hesabına bağlı olarak şifrelenir. Hesap sahibinin adı, hesap etiketi ve kota geçmişi `%APPDATA%\GSBPulse` içinde düz metin durur.
+- Kimlik numarası ve şifre Windows DPAPI ile, o kullanıcı hesabına bağlı olarak şifrelenir. Hesap sahibinin adı, hesap etiketi ve kota geçmişi `%APPDATA%\GSBPulseHardened` içinde düz metin durur.
 - Arayüz yalnızca izin listesindeki işlevleri çağırabilir, parametre türleri denetlenir. Sayfada Content-Security-Policy vardır ve pencere başka adrese gidemez.
 - Kayıt dosyasından kimlik numarası, şifre, hesap sahibinin adı, hesap etiketi, çerezler, MAC adresleri, IP adresleri (bilinen açık DNS sunucuları hariç) ve Windows kullanıcı adı silinir.
 - Şifre denemesi sınırlıdır: giriş onaylanmazsa uygulama giderek daha uzun bekler. Daha önce hiç kabul edilmemiş bir şifreyle birkaç denemeden sonra otomatik bağlanma durur.
@@ -62,11 +68,12 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 |---|---|
 | `wifi.gsb.gov.tr` (HTTPS) | Giriş, çıkış, kota |
 | `clients3.google.com`, `connectivitycheck.gstatic.com`, `www.msftconnecttest.com` (HTTP) | Arka planda, internet var mı denetimi |
+| `api.github.com` (HTTPS) | Yalnız "Güncellemeye bak" düğmesine basınca, tek istek. Hiçbir şey indirilmez |
 | `speed.cloudflare.com` | Yalnız hız ölçümünü siz başlatınca (en çok 10 MB) |
 | `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (443) | Yalnız tepki süresi testinde |
 | Listedeki açık DNS sunucuları (53) | Yalnız DNS karşılaştırmasında |
 
-"Giriş sayfasını aç" ve "GitHub'da bildir" düğmeleri varsayılan tarayıcınızı açar. İkinci düğme şu an özgün projenin Issues sayfasını açıyor. Bu sürümle ilgili hatayı bu deponun Issues bölümüne yazın.
+"Giriş sayfasını aç", "GitHub'da bildir" ve "İndirme sayfasını aç" düğmeleri varsayılan tarayıcınızda sabit bir adres açar. Bildirim sayfasına yalnızca uygulama ve Windows sürümü yazılı gelir; göndermeden önce hepsini görürsünüz.
 
 İlk açılışta, hiç hesap yoksa, uygulama Masaüstü, İndirilenler ve Belgeler altında eski sürümlerin `config.ini` dosyasını arar. Bulduğunu siz onaylamadan içeri almaz.
 

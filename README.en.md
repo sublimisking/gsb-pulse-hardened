@@ -1,8 +1,8 @@
-# GSB Pulse (hardened)
+# GSB Pulse Hardened
 
 [Türkçe](README.md) | English
 
-GSB Pulse signs you in to the dormitory Wi-Fi portal (`wifi.gsb.gov.tr`) on Windows and shows your remaining quota. It reconnects when the session drops and, with the default setting, asks before it disconnects another of your devices.
+GSB Pulse Hardened signs you in to the dormitory Wi-Fi portal (`wifi.gsb.gov.tr`) on Windows and shows your remaining quota. It reconnects when the session drops and, with the default setting, asks before it disconnects another of your devices.
 
 It is not an official product of GSB, the Turkish Ministry of Youth and Sports (Gençlik ve Spor Bakanlığı), and has no tie to it. Use it only with your own account. The interface is in Turkish.
 
@@ -32,23 +32,29 @@ The screenshots show sample data.
 
 You need Windows 10 or 11 (64-bit) and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which current Windows usually has already.
 
-Download one of these from this repository's Releases page:
+Download one of these from this repository's [Releases](https://github.com/sublimisking/gsb-pulse-hardened/releases) page:
 
-- `GSB-Pulse-Setup.exe`: per-user install, no administrator rights.
-- `GSB-Pulse-Tasinabilir.exe`: single portable file.
+- `GSB-Pulse-Hardened-Setup.exe`: per-user install, no administrator rights.
+- `GSB-Pulse-Hardened-Tasinabilir.exe`: single portable file.
 
 The binaries are not code-signed, so Windows SmartScreen may warn you. Compare the SHA-256 with the `.sha256` file first:
 
 ```powershell
-Get-FileHash .\GSB-Pulse-Setup.exe -Algorithm SHA256
+Get-FileHash .\GSB-Pulse-Hardened-Setup.exe -Algorithm SHA256
 ```
 
 If it matches, choose "More info" and "Run anyway". A matching hash shows the download is intact, not who built it. Build from source if you want to be sure.
 
+### Coming from an older GSB Pulse
+
+This app installs next to the original GSB Pulse; it does not remove, upgrade or reconfigure it. If `%APPDATA%\GSBPulse` exists on the first start, your accounts, settings and quota history are copied once and the app tells you so. The old folder is only read, never deleted. The record of a DNS change made by the old app is not copied: that app still undoes its own change.
+
+Do not run both at the same time. While the original GSB Pulse is open, this app shows a warning and does not sign in by itself.
+
 ## Security design
 
 - The portal is reached only over HTTPS with a verified certificate. No setting turns this off. If verification fails, the password is not sent.
-- The ID number and password are encrypted with Windows DPAPI for the current user. The account holder's name, the account label and the quota history are stored as plain text in `%APPDATA%\GSBPulse`.
+- The ID number and password are encrypted with Windows DPAPI for the current user. The account holder's name, the account label and the quota history are stored as plain text in `%APPDATA%\GSBPulseHardened`.
 - The page can call only an allow-list of functions with type-checked arguments. It has a Content-Security-Policy, and the window cannot navigate elsewhere.
 - Logs have the ID number, password, holder name, account label, cookies, MAC addresses, IP addresses (except well-known public DNS servers) and the Windows user name removed.
 - Password attempts are limited: the app waits longer after each unconfirmed login, and stops after a few attempts with a password that was never accepted.
@@ -62,11 +68,12 @@ Not covered: malware running under your Windows account can read the stored cred
 |---|---|
 | `wifi.gsb.gov.tr` (HTTPS) | Login, logout, quota |
 | `clients3.google.com`, `connectivitycheck.gstatic.com`, `www.msftconnecttest.com` (HTTP) | Background connectivity check |
+| `api.github.com` (HTTPS) | Only when you click the update button, one request. Nothing is downloaded |
 | `speed.cloudflare.com` | Only when you start a speed test (10 MB at most) |
 | `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (port 443) | Latency test only |
 | The listed public DNS servers (port 53) | DNS comparison only |
 
-Two buttons open your browser: the portal page and a feedback page. The feedback button currently opens the upstream project's Issues page; report problems with this version in this repository instead.
+Three buttons open a fixed address in your browser: the portal page, the feedback page and the download page. Only the app and Windows versions are filled in on the feedback page, and you see everything before you send it.
 
 On first start, with no account saved, the app looks for an older version's `config.ini` under Desktop, Downloads and Documents. It imports nothing without your click.
 

@@ -2,6 +2,17 @@
 
 Versions before 3.0.0 belong to [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse).
 
+## 3.2.0 (2026-12-24)
+
+- Own identity: GSB Pulse Hardened has its own name, installer, folders and autostart entry and is installed
+  next to the original GSB Pulse without touching it.
+- On the first start, accounts, settings and quota history of an older GSB Pulse are copied once. The old folder
+  is left as it is.
+- A clear message, and no unattended login, while the original GSB Pulse is running.
+- Update button: asks GitHub for the latest release only when clicked and downloads nothing.
+- The feedback button opens this repository's issue form, filled in with the app and Windows versions only.
+- "Open as administrator" is gone; a DNS change asks for permission itself.
+
 ## 3.1.1 (2026-12-24)
 
 - Portable one-file EXE next to the installer.

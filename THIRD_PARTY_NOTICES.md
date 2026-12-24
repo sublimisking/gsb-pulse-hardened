@@ -1,6 +1,6 @@
 # Third-party notices
 
-GSB Pulse itself is MIT-licensed (see `LICENSE`). The installer, the one-folder build and the
+GSB Pulse Hardened itself is MIT-licensed (see `LICENSE`). The installer, the one-folder build and the
 one-file EXE also contain the third-party components below. Names and versions are those of the
 build environment locked in `uv.lock`; licence texts are copied from the installed packages.
 
