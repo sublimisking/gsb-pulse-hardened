@@ -16,7 +16,7 @@ Gençlik ve Spor Bakanlığı'nın (GSB) resmi bir ürünü değildir ve bakanl�
 
 Görüntülerdeki veriler örnek veridir.
 
-Bu hâle nasıl geldiği: [neden böyle yapıldı](#neden-böyle-yapıldı), işe yaramayan yollar dahil, ve [yapay zekâ nasıl kullanıldı](#yapay-zekâ-nasıl-kullanıldı).
+Projenin arkasındaki kararlar aşağıda: [bu sürüm neden var](#bu-sürüm-neden-var), [neler eksik](#eksikler-ve-sıradaki-işler).
 
 ## Özellikler
 
@@ -80,32 +80,40 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 
 İlk açılışta, hiç hesap yoksa, uygulama Masaüstü, İndirilenler ve Belgeler altında eski sürümlerin `config.ini` dosyasını arar. Bulduğunu siz onaylamadan içeri almaz.
 
-## Neden böyle yapıldı
+## Bu sürüm neden var
 
-Yurt Wi-Fi'si sık sık yeniden giriş ister. Giriş sayfası yoğunken yanıt vermez ve hesabınız başka bir cihazda açıksa sizi içeri almaz. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) bu işi zaten yapıyordu. Bu sürüm aynı işi yalnız Windows'ta yapar. Şifrenin nereye ve kaç kez gönderileceği, başka bir cihazın bağlantısının ne zaman kesileceği burada daha sıkı kurallara bağlı.
+Yurt Wi-Fi'si sık sık yeniden giriş ister. Giriş sayfası yoğunken yanıt vermez ve hesabınız başka bir cihazda açıksa sizi içeri almaz. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) bu işi zaten yapıyordu. Ben aynı işi yalnız Windows'ta yapan, şifre ve bağlantı konusunda daha sıkı davranan bir sürüm istedim.
 
-Başta var olan kodu sadeleştirmeyi planlamıştık. Oturum hatalarının çoğu koda dağılmış durum bayraklarından çıkıyordu, bu yüzden çekirdeği baştan yazdık. Otomatik bağlanmanın bütün kararları artık tek dosyada (`pulse/intent.py`). Sayfa çözümleme ve modem puanlama iyi çalışıyordu, onları koruduk.
+Başta var olan kodu sadeleştirecektim. Oturum hatalarının çoğu koda dağılmış durum bayraklarından çıkıyordu, bu yüzden çekirdeği baştan yazdırmaya karar verdim. Otomatik bağlanmanın bütün kararları artık tek dosyada (`pulse/intent.py`). Sayfa çözümleme ve modem puanlama iyi çalışıyordu, onları korudum.
 
-Sertifika denetimini kapatan bir ayar yok. Portalın sertifikası bozulursa uygulama sizi bağlayamaz, bunu bilerek kabul ettik.
+### Şifre kaç kez gönderilir?
 
-Uygulama arka planda başka bir cihazınızın bağlantısını kesmez ve anketi sizin yerinize doldurmaz.
+En çok burada yön değiştirdim. Yayınlamadığım bir ara sürüm yalnız sonucu gelen denemeleri sayıyordu. Yoğun portalda sonuç sayfası hata verince sayaç ilerlemedi ve sahte portala 3 saatte 601 kez yanlış şifre gitti.
 
-### Ne denendi, neden vazgeçildi?
+Şimdi her gönderim sayılıyor. Hiç kabul edilmemiş bir şifre kendiliğinden en çok 6 kez, araya anket girerse en çok 9 kez gönderilir. Daha önce kabul edilmiş şifrede ise sorun büyük olasılıkla yoğunluktur. Orada tamamen durmak sizi internetsiz bırakırdı, onun için uygulama durmak yerine giderek daha uzun bekler.
 
-| İlk yol | Neden bırakıldı | Yerine gelen |
-|---|---|---|
-| Yalnız yanıtı gelen şifre denemelerini saymak | Yoğun portalda sonuç sayfası hata verince deneme sayılmıyordu. Yayınlanmamış bir ara sürüm, sahte portala 3 saatte 601 kez yanlış şifre gönderdi | Yanıtsız kalanlar dahil her gönderim sayılır. Hiç kabul edilmemiş şifre kendiliğinden en çok 6 kez, araya anket girerse en çok 9 kez gönderilir |
-| Sınıra ulaşan her şifrede tamamen durmak | Daha önce kabul edilmiş bir şifrede sorun büyük olasılıkla yoğunluktur, durmak kullanıcıyı internetsiz bırakır | Bu durumda uygulama durmaz, giderek daha uzun bekler |
-| Wi-Fi durumunu Windows komutlarının yazısından okumak | Yazı Windows'un diline göre değişiyor | Durum doğrudan Windows'un kendi arayüzünden okunur |
-| Özgün uygulamanın üstüne kurulmak | İki uygulama yan yana duramıyordu | 3.2.0'dan beri kendi adı ve klasörü var, eski veriler bir kez kopyalanır |
-| "Yönetici olarak aç" düğmesi | Yalnız DNS için gereken yetkiyi bütün uygulamaya veriyordu | Yalnız DNS değişikliği izin ister |
-| Yalnız kurulum dosyası | Kurmadan kullanmak da istendi | 3.1.1'den beri taşınabilir tek dosya da var |
+Sertifika denetimini kapatan bir ayar koymadım. Portalın sertifikası bozulursa uygulama sizi bağlayamaz, bunu bilerek kabul ettim.
 
-### Neyle ölçüldü?
+### Windows tarafında neler değişti?
 
-27.12.2026'da, pencere testleri hariç, 896 test geçti. Portal testleri sahte bir portala bağlanır. Sahte portalı ve uygulamanın portala bağlanan kısmını ayrı ajanlar aynı belgeden yazdı. Biri belgeyi yanlış anlasaydı ikisi uyuşmazdı ve test kırılırdı. Belge yanlışsa testler bunu göremez.
+- Wi-Fi durumu önce Windows komutlarının yazısından okunuyordu. O yazı Windows'un diline göre değiştiği için durumu artık doğrudan Windows'un kendi arayüzünden alıyorum.
+- "Yönetici olarak aç" düğmesini kaldırdım. Yalnız DNS için gereken yetkiyi bütün uygulamaya veriyordu, şimdi yalnız DNS değişikliği izin istiyor.
+- İlk sürümler özgün uygulamanın üstüne kuruluyordu ve ikisi yan yana duramıyordu. 3.2.0'dan beri uygulamanın kendi adı ve klasörü var, eski veriler bir kez kopyalanıyor.
+- Kurulum yapmadan da çalışsın diye 3.1.1'de taşınabilir tek dosyayı ekledim.
 
-24.12.2026'da 3.1.1'i özgün uygulamayla (`2c9344b`) aynı bilgisayarda karşılaştırdık. Hesap yoktu, ağ yurt ağı değildi. Değerler 2-3 koşunun ortancası:
+## Yapay zekâyla nasıl çalıştım?
+
+Kodun ve testlerin çoğunu Claude Code ajanlarıyla yazdım. Güvenlik sınırlarını, hangi mimari kararın girip hangisinin reddedileceğini ve doğrulama sürecini ben yönettim. Ajanların uyduğu kurallar [AGENTS.md](AGENTS.md) dosyasında, [CLAUDE.md](CLAUDE.md) de ona yönlendiriyor. Sürüm çıkarmanın ayrı bir [talimatı](.claude/skills/new-version/SKILL.md) var. (Üçü de İngilizce.)
+
+Gerçek portala bağlanmadan çalıştığım için doğrulamaya ayrıca uğraştım. Sahte portalı ve uygulamanın portala bağlanan kısmını iki ayrı ajana, aynı belgeden yazdırdım. Biri belgeyi yanlış anlasaydı ikisi uyuşmaz, test kırılırdı. Belgenin kendisi yanlışsa bu yöntem işe yaramaz.
+
+Bitince kodu, onu yazmamış başka ajanlara denetlettim. 601 denemeyi bu denetim yakaladı, o sırada bütün testler geçiyordu. Kayıt dosyasına sızan bir bilgiyi de birim testleri kaçırmıştı. Onu, uygulamayı tanınabilir sahte kişisel verilerle bir gün boyunca oynatan bir deneme buldu. O deneme artık test takımında (`tests/engine/test_log_leak.py`).
+
+27.12.2026'da, pencere testleri hariç, 896 test geçti.
+
+## Özgün uygulamayla ölçüm
+
+24.12.2026'da 3.1.1'i özgün uygulamayla (`2c9344b`) aynı bilgisayarda karşılaştırdım. Hesap yoktu, ağ yurt ağı değildi. Değerler 2-3 koşunun ortancası:
 
 | Ölçüm | Özgün | Bu sürüm |
 |---|---|---|
@@ -116,33 +124,16 @@ Uygulama arka planda başka bir cihazınızın bağlantısını kesmez ve anketi
 
 Koşu sayısı az ve iki uygulama birebir aynı işi yapmıyor, o yüzden bu sayılardan kesin oran çıkarmayın. Diğer değerler [Bilinen sınırlar](#bilinen-sınırlar) bölümünde.
 
-### Neresi hâlâ zayıf?
+## Eksikler ve sıradaki işler
 
-- Gerçek portalda, gerçek hesapla henüz denenmedi. En büyük eksik bu. Portal hakkındaki bilgiler özgün projeden ve tahminden geliyor ([docs/PORTAL.md](docs/PORTAL.md)).
-- Portalın çok sayıda yanlış denemede hesabı kilitleyip kilitlemediği bilinmiyor. Sınırlar bu yüzden temkinli seçildi.
-- Oturumu kapattıktan sonra uygulamayı yeniden açarsanız kendiliğinden yeniden bağlanabilir, çünkü bu tercih yalnız bellekte durur.
-- Ad ve hesap etiketi diskte düz metin durur.
+En büyük eksik, uygulamanın gerçek portalda ve gerçek hesapla denenmemiş olması. Portal hakkında bildiklerim özgün projeden ve tahminden geliyor ([docs/PORTAL.md](docs/PORTAL.md)). Çok sayıda yanlış denemenin hesabı kilitleyip kilitlemediğini de bilmiyorum, sınırları bu yüzden düşük tuttum. İlk iş gerçek bir yurtta denemek ve çıkan farkları sahte portala işlemek.
 
-### Neresi geliştirilebilir?
+Sonra sırada şunlar var:
 
-- Gerçek yurtta deneme ve çıkan farkların sahte portala işlenmesi.
-- Gerçek anket sayfası görülünce tanıma kurallarının düzeltilmesi.
-- Oturumu kapatma tercihinin yeniden açılışta da hatırlanması.
+- Gerçek anket sayfasını görünce tanıma kurallarını düzeltmek.
+- Oturumu kapattığınızı yeniden açılışta da hatırlamak. Şimdi yalnız bellekte duruyor, uygulamayı yeniden açarsanız kendiliğinden bağlanabilir.
+- Diskte düz metin duran ad ve hesap etiketine bakmak.
 - Kod imzası.
-
-## Yapay zekâ nasıl kullanıldı?
-
-Bu sürümdeki kodun çoğunu Claude Code ajanları yazdı.
-
-Hangi özelliklerin kalacağına, eğiticiye, taşınabilir sürüme ve neyin ne zaman yayınlanacağına projenin sahibi karar verdi. Ajanlar kodu, testleri ve belgeleri yazdı, birbirinin işini inceledi. Çekirdeği baştan yazmak gibi bazı teknik kararları ajan önerdi.
-
-Ajanların uyduğu kurallar [AGENTS.md](AGENTS.md) dosyasında, [CLAUDE.md](CLAUDE.md) de ona yönlendiriyor. Sürüm çıkarmak tekrarlanan bir iş olduğu için ayrı bir [talimatı](.claude/skills/new-version/SKILL.md) var. Üç dosya da İngilizce.
-
-### Ajanın kodu nasıl doğrulandı?
-
-Her değişiklikte testler GitHub'da kendiliğinden çalışır. Büyük değişiklikleri, kodu yazmamış başka ajanlar da inceledi.
-
-Yukarıdaki 601 denemeyi bu incelemelerden biri buldu, o sırada bütün testler geçiyordu. Kayıt dosyasına sızan bir bilgiyi de birim testleri kaçırmıştı. Onu, tanınabilir sahte kişisel verilerle bir gün boyunca oynatılan bir deneme yakaladı. Bu deneme artık test takımında (`tests/engine/test_log_leak.py`).
 
 ## Mimari
 
