@@ -33,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ## Git
 
 - `main` on `sublimisking/gsb-pulse-hardened` is the main branch. `upstream` is UruxUs's original project: never push or open a pull request there.
-- No direct push to `main`: branch, pull request, green CI. The maintainer decides on the merge. Merge commits, no squash.
+- No direct push to `main`: branch, pull request, green CI. I decide on the merge. Merge commits, no squash.
 - A commit subject says what changed and why, for example "Count lost answers as password attempts because an overloaded portal hid them".
 - If a decision changes, update both READMEs in the same pull request.
 - Never commit personal data, audit notes about the original project or local paths of a developer machine.
