@@ -16,6 +16,8 @@ It is not an official product of GSB, the Turkish Ministry of Youth and Sports (
 
 The screenshots show sample data.
 
+How it got here: [why it is built this way](#why-it-is-built-this-way), including what did not work, and [how AI was used](#how-ai-was-used).
+
 ## Features
 
 - Simple and advanced views, a six-step tutorial
@@ -77,6 +79,70 @@ Not covered: malware running under your Windows account can read the stored cred
 Three buttons open a fixed address in your browser: the portal page (also offered when a survey is open), the feedback page and the download page. Only the app and Windows versions are filled in on the feedback page, and you see everything before you send it.
 
 On first start, with no account saved, the app looks for an older version's `config.ini` under Desktop, Downloads and Documents. It imports nothing without your click.
+
+## Why it is built this way
+
+Dormitory Wi-Fi keeps asking you to sign in again. The portal stops answering when it is busy and refuses you while another of your devices holds the session. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) already solved this. This version does the same job on Windows only. It has stricter rules about where the password goes, how often it is sent and when another device may be disconnected.
+
+At first we planned to simplify the existing code. Most session bugs came from state flags spread across it, so we rewrote the core. Every decision about automatic login is now in one file (`pulse/intent.py`). Page parsing and access point scoring worked well, so we kept them.
+
+No setting turns the certificate check off. If the portal's certificate breaks, the app cannot connect you, and we accept that.
+
+The app never disconnects another of your devices in the background and never fills in the survey for you.
+
+### What was tried and dropped
+
+| First attempt | Why it was dropped | What replaced it |
+|---|---|---|
+| Counting only password attempts that got an answer | On a busy portal the result page can fail, and those attempts were not counted. An unreleased build sent a wrong password to the fake portal 601 times in 3 hours | Every attempt counts, answered or not. A password that was never accepted is sent unattended at most 6 times, or 9 if surveys get in the way |
+| Stopping for good at the limit for every password | If the password was accepted before, the likely cause is overload, and stopping leaves the user offline | In that case the app keeps trying with longer waits |
+| Reading the Wi-Fi state from the text of Windows commands | The text changes with the Windows language | The state comes directly from the Windows API |
+| Installing over the original app | The two apps could not exist side by side | Its own name and folders since 3.2.0. Old data is copied once |
+| An "Open as administrator" button | It gave the whole app rights that only DNS needs | Only the DNS change asks for permission |
+| Installer only | The owner also wanted it to run without installing | A single portable file since 3.1.1 |
+
+### What was measured
+
+On 27 December 2026, 896 tests passed, not counting the window tests. Portal tests connect to a fake portal. Different agents wrote the fake portal and the portal client from the same document. If one of them had misread it, the two would not have matched and a test would have failed. If the document is wrong, the tests cannot see it.
+
+On 24 December 2026 we compared 3.1.1 with the original (`2c9344b`) on the same PC, without an account and outside a dormitory network. The values are the median of 2 to 3 runs:
+
+| Measurement | Original | This version |
+|---|---|---|
+| Idle CPU including WebView2 | 3.67 CPU-seconds per minute | 0.98 |
+| Processes started while idle | 22.7 per minute | 2.7 |
+| Start to window | 2.98 s | 2.96 s (no difference) |
+| Private memory | 281 MB | 286 MB (no gain) |
+
+There were few runs, and the two apps do not do exactly the same work, so do not read exact ratios into this. More values are under [Known limits](#known-limits).
+
+### Where it is still weak
+
+- It has not been tried on the real portal with a real account yet. That is the biggest gap. What we know about the portal comes from the original project and from inference ([docs/PORTAL.md](docs/PORTAL.md)).
+- We do not know whether the portal locks an account after many wrong attempts. That is why the limits are cautious.
+- If you log out and then restart the app, it may sign in again by itself, because that choice is kept only in memory.
+- Names and account labels are stored as plain text.
+
+### What could be improved next
+
+- A trial in a real dormitory, with every difference added to the fake portal.
+- Better survey recognition once a real survey page has been seen.
+- Remembering a logout across restarts.
+- Code signing.
+
+## How AI was used
+
+Claude Code agents wrote most of the code in this version.
+
+The project owner decided which features stay, asked for the tutorial and the portable version, and decides what gets published and when. The agents wrote the code, tests and documents and reviewed each other's work. An agent proposed some of the technical decisions, such as rewriting the core.
+
+The agents' rules are in [AGENTS.md](AGENTS.md), and [CLAUDE.md](CLAUDE.md) points to that file. Releasing comes up again and again, so it has its own [instructions](.claude/skills/new-version/SKILL.md).
+
+### How agent code is checked
+
+Tests run on GitHub with every change. Larger changes were also reviewed by agents that did not write the code.
+
+One of those reviews found the 601 attempts above while every test was passing. The unit tests had also missed a piece of data leaking into the log. We caught it by playing through a whole day with recognisable fake personal data. That run is now part of the test suite (`tests/engine/test_log_leak.py`).
 
 ## Architecture
 

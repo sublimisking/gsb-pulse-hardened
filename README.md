@@ -16,6 +16,8 @@ Gençlik ve Spor Bakanlığı'nın (GSB) resmi bir ürünü değildir ve bakanl�
 
 Görüntülerdeki veriler örnek veridir.
 
+Bu hâle nasıl geldiği: [neden böyle yapıldı](#neden-böyle-yapıldı), işe yaramayan yollar dahil, ve [yapay zekâ nasıl kullanıldı](#yapay-zekâ-nasıl-kullanıldı).
+
 ## Özellikler
 
 - Sade ve gelişmiş görünüm, altı adımlık eğitici
@@ -77,6 +79,70 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 "Giriş sayfasını aç", "Anketi tarayıcıda aç", "GitHub'da bildir" ve "İndirme sayfasını aç" düğmeleri varsayılan tarayıcınızda sabit bir adres açar. Bildirim sayfasına yalnızca uygulama ve Windows sürümü yazılı gelir; göndermeden önce hepsini görürsünüz.
 
 İlk açılışta, hiç hesap yoksa, uygulama Masaüstü, İndirilenler ve Belgeler altında eski sürümlerin `config.ini` dosyasını arar. Bulduğunu siz onaylamadan içeri almaz.
+
+## Neden böyle yapıldı
+
+Yurt Wi-Fi'si sık sık yeniden giriş ister. Giriş sayfası yoğunken yanıt vermez ve hesabınız başka bir cihazda açıksa sizi içeri almaz. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) bu işi zaten yapıyordu. Bu sürüm aynı işi yalnız Windows'ta yapar. Şifrenin nereye ve kaç kez gönderileceği, başka bir cihazın bağlantısının ne zaman kesileceği burada daha sıkı kurallara bağlı.
+
+Başta var olan kodu sadeleştirmeyi planlamıştık. Oturum hatalarının çoğu koda dağılmış durum bayraklarından çıkıyordu, bu yüzden çekirdeği baştan yazdık. Otomatik bağlanmanın bütün kararları artık tek dosyada (`pulse/intent.py`). Sayfa çözümleme ve modem puanlama iyi çalışıyordu, onları koruduk.
+
+Sertifika denetimini kapatan bir ayar yok. Portalın sertifikası bozulursa uygulama sizi bağlayamaz, bunu bilerek kabul ettik.
+
+Uygulama arka planda başka bir cihazınızın bağlantısını kesmez ve anketi sizin yerinize doldurmaz.
+
+### Ne denendi, neden vazgeçildi?
+
+| İlk yol | Neden bırakıldı | Yerine gelen |
+|---|---|---|
+| Yalnız yanıtı gelen şifre denemelerini saymak | Yoğun portalda sonuç sayfası hata verince deneme sayılmıyordu. Yayınlanmamış bir ara sürüm, sahte portala 3 saatte 601 kez yanlış şifre gönderdi | Yanıtsız kalanlar dahil her gönderim sayılır. Hiç kabul edilmemiş şifre kendiliğinden en çok 6 kez, araya anket girerse en çok 9 kez gönderilir |
+| Sınıra ulaşan her şifrede tamamen durmak | Daha önce kabul edilmiş bir şifrede sorun büyük olasılıkla yoğunluktur, durmak kullanıcıyı internetsiz bırakır | Bu durumda uygulama durmaz, giderek daha uzun bekler |
+| Wi-Fi durumunu Windows komutlarının yazısından okumak | Yazı Windows'un diline göre değişiyor | Durum doğrudan Windows'un kendi arayüzünden okunur |
+| Özgün uygulamanın üstüne kurulmak | İki uygulama yan yana duramıyordu | 3.2.0'dan beri kendi adı ve klasörü var, eski veriler bir kez kopyalanır |
+| "Yönetici olarak aç" düğmesi | Yalnız DNS için gereken yetkiyi bütün uygulamaya veriyordu | Yalnız DNS değişikliği izin ister |
+| Yalnız kurulum dosyası | Kurmadan kullanmak da istendi | 3.1.1'den beri taşınabilir tek dosya da var |
+
+### Neyle ölçüldü?
+
+27.12.2026'da, pencere testleri hariç, 896 test geçti. Portal testleri sahte bir portala bağlanır. Sahte portalı ve uygulamanın portala bağlanan kısmını ayrı ajanlar aynı belgeden yazdı. Biri belgeyi yanlış anlasaydı ikisi uyuşmazdı ve test kırılırdı. Belge yanlışsa testler bunu göremez.
+
+24.12.2026'da 3.1.1'i özgün uygulamayla (`2c9344b`) aynı bilgisayarda karşılaştırdık. Hesap yoktu, ağ yurt ağı değildi. Değerler 2-3 koşunun ortancası:
+
+| Ölçüm | Özgün | Bu sürüm |
+|---|---|---|
+| Boşta CPU, WebView2 dahil | dakikada 3,67 CPU-saniye | 0,98 |
+| Boşta başlatılan süreç | dakikada 22,7 | 2,7 |
+| Açılıştan pencereye | 2,98 sn | 2,96 sn (fark yok) |
+| Özel bellek | 281 MB | 286 MB (kazanç yok) |
+
+Koşu sayısı az ve iki uygulama birebir aynı işi yapmıyor, o yüzden bu sayılardan kesin oran çıkarmayın. Diğer değerler [Bilinen sınırlar](#bilinen-sınırlar) bölümünde.
+
+### Neresi hâlâ zayıf?
+
+- Gerçek portalda, gerçek hesapla henüz denenmedi. En büyük eksik bu. Portal hakkındaki bilgiler özgün projeden ve tahminden geliyor ([docs/PORTAL.md](docs/PORTAL.md)).
+- Portalın çok sayıda yanlış denemede hesabı kilitleyip kilitlemediği bilinmiyor. Sınırlar bu yüzden temkinli seçildi.
+- Oturumu kapattıktan sonra uygulamayı yeniden açarsanız kendiliğinden yeniden bağlanabilir, çünkü bu tercih yalnız bellekte durur.
+- Ad ve hesap etiketi diskte düz metin durur.
+
+### Neresi geliştirilebilir?
+
+- Gerçek yurtta deneme ve çıkan farkların sahte portala işlenmesi.
+- Gerçek anket sayfası görülünce tanıma kurallarının düzeltilmesi.
+- Oturumu kapatma tercihinin yeniden açılışta da hatırlanması.
+- Kod imzası.
+
+## Yapay zekâ nasıl kullanıldı?
+
+Bu sürümdeki kodun çoğunu Claude Code ajanları yazdı.
+
+Hangi özelliklerin kalacağına, eğiticiye, taşınabilir sürüme ve neyin ne zaman yayınlanacağına projenin sahibi karar verdi. Ajanlar kodu, testleri ve belgeleri yazdı, birbirinin işini inceledi. Çekirdeği baştan yazmak gibi bazı teknik kararları ajan önerdi.
+
+Ajanların uyduğu kurallar [AGENTS.md](AGENTS.md) dosyasında, [CLAUDE.md](CLAUDE.md) de ona yönlendiriyor. Sürüm çıkarmak tekrarlanan bir iş olduğu için ayrı bir [talimatı](.claude/skills/new-version/SKILL.md) var. Üç dosya da İngilizce.
+
+### Ajanın kodu nasıl doğrulandı?
+
+Her değişiklikte testler GitHub'da kendiliğinden çalışır. Büyük değişiklikleri, kodu yazmamış başka ajanlar da inceledi.
+
+Yukarıdaki 601 denemeyi bu incelemelerden biri buldu, o sırada bütün testler geçiyordu. Kayıt dosyasına sızan bir bilgiyi de birim testleri kaçırmıştı. Onu, tanınabilir sahte kişisel verilerle bir gün boyunca oynatılan bir deneme yakaladı. Bu deneme artık test takımında (`tests/engine/test_log_leak.py`).
 
 ## Mimari
 
