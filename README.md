@@ -82,13 +82,13 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 
 ## Neden böyle yapıldı
 
-**Sorun.** Yurt Wi-Fi'si sık sık yeniden giriş ister. Giriş sayfası yoğunken yanıt vermez ve hesabınız başka bir cihazda açıksa sizi içeri almaz. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) bu işi zaten yapıyordu. Bu sürüm aynı işi yalnız Windows için, daha dar kurallarla yapar: şifre nereye gider, kaç kez gönderilir, kimin bağlantısı kesilir.
+Yurt Wi-Fi'si sık sık yeniden giriş ister. Giriş sayfası yoğunken yanıt vermez ve hesabınız başka bir cihazda açıksa sizi içeri almaz. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) bu işi zaten yapıyordu. Bu sürüm aynı işi yalnız Windows'ta yapar. Şifrenin nereye ve kaç kez gönderileceği, başka bir cihazın bağlantısının ne zaman kesileceği burada daha sıkı kurallara bağlı.
 
-Üç karar öne çıkıyor:
+Başta var olan kodu sadeleştirmeyi planlamıştık. Oturum hatalarının çoğu koda dağılmış durum bayraklarından çıkıyordu, bu yüzden çekirdeği baştan yazdık. Otomatik bağlanmanın bütün kararları artık tek dosyada (`pulse/intent.py`). Sayfa çözümleme ve modem puanlama iyi çalışıyordu, onları koruduk.
 
-- **Çekirdek baştan yazıldı.** Önce var olan kodu sadeleştirmek planlanmıştı. Oturumla ilgili hataların çoğu dağınık durum bayraklarından çıkıyordu ve tek tek düzeltmek yenilerini doğurabilirdi. Otomatik bağlanmanın ne istediği şimdi tek bir tabloda (`pulse/intent.py`). İşe yarayan parçalar, örneğin sayfa çözümleme ve modem puanlama, korundu.
-- **Sertifika denetimi kapatılamaz.** Sertifika doğrulanmazsa giriş yapılmaz. Bedeli: portalın sertifikası bozulursa uygulama sizi bağlayamaz.
-- **Emin olmadığında durur ya da sorar.** Başka cihazın bağlantısını arka planda kesmez, anketi sizin yerinize doldurmaz.
+Sertifika denetimini kapatan bir ayar yok. Portalın sertifikası bozulursa uygulama sizi bağlayamaz, bunu bilerek kabul ettik.
+
+Uygulama arka planda başka bir cihazınızın bağlantısını kesmez ve anketi sizin yerinize doldurmaz.
 
 ### Ne denendi, neden vazgeçildi?
 
@@ -103,9 +103,9 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 
 ### Neyle ölçüldü?
 
-**Testler:** 27.12.2026'da, pencere testleri hariç, 896 test geçti. Portal testleri sahte portalla çalışır. Sahte portal ile istemciyi ayrı ajanlar aynı belgeden yazdı, böylece birinin yanlış anladığını öbürü gizleyemedi. Belgenin kendisi yanlışsa bu yöntem onu yakalamaz.
+27.12.2026'da, pencere testleri hariç, 896 test geçti. Portal testleri sahte bir portala bağlanır. Sahte portalı ve uygulamanın portala bağlanan kısmını ayrı ajanlar aynı belgeden yazdı. Biri belgeyi yanlış anlasaydı ikisi uyuşmazdı ve test kırılırdı. Belge yanlışsa testler bunu göremez.
 
-**Özgün uygulamayla karşılaştırma** (24.12.2026, 3.1.1 ile özgün `2c9344b`, aynı bilgisayar, hesapsız, yurt ağı değil, 2-3 koşunun ortancası):
+24.12.2026'da 3.1.1'i özgün uygulamayla (`2c9344b`) aynı bilgisayarda karşılaştırdık. Hesap yoktu, ağ yurt ağı değildi. Değerler 2-3 koşunun ortancası:
 
 | Ölçüm | Özgün | Bu sürüm |
 |---|---|---|
@@ -114,11 +114,11 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 | Açılıştan pencereye | 2,98 sn | 2,96 sn (fark yok) |
 | Özel bellek | 281 MB | 286 MB (kazanç yok) |
 
-Koşu sayısı az ve iki uygulama birebir aynı işi yapmıyor. Bunları kesin oran değil, yön olarak okuyun. Diğer değerler [Bilinen sınırlar](#bilinen-sınırlar) bölümünde.
+Koşu sayısı az ve iki uygulama birebir aynı işi yapmıyor, o yüzden bu sayılardan kesin oran çıkarmayın. Diğer değerler [Bilinen sınırlar](#bilinen-sınırlar) bölümünde.
 
 ### Neresi hâlâ zayıf?
 
-- En büyük eksik: gerçek portalda, gerçek hesapla denenmedi. Portal hakkındaki bilgiler özgün projeden ve tahminden geliyor ([docs/PORTAL.md](docs/PORTAL.md)).
+- Gerçek portalda, gerçek hesapla henüz denenmedi. En büyük eksik bu. Portal hakkındaki bilgiler özgün projeden ve tahminden geliyor ([docs/PORTAL.md](docs/PORTAL.md)).
 - Portalın çok sayıda yanlış denemede hesabı kilitleyip kilitlemediği bilinmiyor. Sınırlar bu yüzden temkinli seçildi.
 - Oturumu kapattıktan sonra uygulamayı yeniden açarsanız kendiliğinden yeniden bağlanabilir, çünkü bu tercih yalnız bellekte durur.
 - Ad ve hesap etiketi diskte düz metin durur.
@@ -134,11 +134,15 @@ Koşu sayısı az ve iki uygulama birebir aynı işi yapmıyor. Bunları kesin o
 
 Bu sürümdeki kodun çoğunu Claude Code ajanları yazdı.
 
-- **Projenin sahibi karar verdi:** ne yapılacağına, hangi özelliklerin kalacağına, eğiticiye, taşınabilir sürüme ve neyin ne zaman yayınlanacağına.
-- **Ajanlar yaptı:** kod, testler, belgeler ve birbirinin işini inceleme. Teknik kararların bir kısmını, örneğin çekirdeği baştan yazmayı, ajan önerdi.
-- **Kurallar** [AGENTS.md](AGENTS.md) içinde, [CLAUDE.md](CLAUDE.md) yalnız ona yönlendirir. Tekrarlanan sürüm çıkarma işinin [talimatı](.claude/skills/new-version/SKILL.md) var. (Üçü de İngilizce.)
+Hangi özelliklerin kalacağına, eğiticiye, taşınabilir sürüme ve neyin ne zaman yayınlanacağına projenin sahibi karar verdi. Ajanlar kodu, testleri ve belgeleri yazdı, birbirinin işini inceledi. Çekirdeği baştan yazmak gibi bazı teknik kararları ajan önerdi.
 
-**Ajanın kodu nasıl doğrulandı?** Testler, GitHub'da her değişiklikte çalışan CI ve kodu yazmamış ajanların incelemesiyle. Yeşil testler yetmedi: yukarıdaki 601 denemeyi testler değil, bağımsız inceleme buldu. Kayıt dosyasına sızan bir bilgiyi de birim testleri kaçırdı, tanınabilir sahte kişisel verilerle yapılan ayrı bir deneme yakaladı. Bu deneme şimdi test takımında (`tests/engine/test_log_leak.py`).
+Ajanların uyduğu kurallar [AGENTS.md](AGENTS.md) dosyasında, [CLAUDE.md](CLAUDE.md) de ona yönlendiriyor. Sürüm çıkarmak tekrarlanan bir iş olduğu için ayrı bir [talimatı](.claude/skills/new-version/SKILL.md) var. Üç dosya da İngilizce.
+
+### Ajanın kodu nasıl doğrulandı?
+
+Her değişiklikte testler GitHub'da kendiliğinden çalışır. Büyük değişiklikleri, kodu yazmamış başka ajanlar da inceledi.
+
+Yukarıdaki 601 denemeyi bu incelemelerden biri buldu, o sırada bütün testler geçiyordu. Kayıt dosyasına sızan bir bilgiyi de birim testleri kaçırmıştı. Onu, tanınabilir sahte kişisel verilerle bir gün boyunca oynatılan bir deneme yakaladı. Bu deneme artık test takımında (`tests/engine/test_log_leak.py`).
 
 ## Mimari
 

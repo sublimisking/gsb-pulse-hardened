@@ -82,13 +82,13 @@ On first start, with no account saved, the app looks for an older version's `con
 
 ## Why it is built this way
 
-**The problem.** Dormitory Wi-Fi keeps asking you to sign in again. The portal stops answering when it is busy and refuses you while another of your devices holds the session. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) already solved this. This version does the same job for Windows only, with tighter rules: where the password goes, how often it is sent, and whose connection is cut.
+Dormitory Wi-Fi keeps asking you to sign in again. The portal stops answering when it is busy and refuses you while another of your devices holds the session. [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse) already solved this. This version does the same job on Windows only. It has stricter rules about where the password goes, how often it is sent and when another device may be disconnected.
 
-Three decisions stand out:
+At first we planned to simplify the existing code. Most session bugs came from state flags spread across it, so we rewrote the core. Every decision about automatic login is now in one file (`pulse/intent.py`). Page parsing and access point scoring worked well, so we kept them.
 
-- **The core was rewritten.** The first plan was to simplify the existing code. Most session bugs came from scattered state flags, and fixing them one by one could have created new ones. What automatic login wants now lives in one table (`pulse/intent.py`). Parts that worked, such as page parsing and access point scoring, were kept.
-- **The certificate check has no off switch.** If the certificate cannot be verified, there is no login. The price: if the portal's certificate breaks, the app cannot connect you.
-- **When unsure, it stops or asks.** It never disconnects another device in the background and never fills in the survey for you.
+No setting turns the certificate check off. If the portal's certificate breaks, the app cannot connect you, and we accept that.
+
+The app never disconnects another of your devices in the background and never fills in the survey for you.
 
 ### What was tried and dropped
 
@@ -103,9 +103,9 @@ Three decisions stand out:
 
 ### What was measured
 
-**Tests:** 896 passed on 27 December 2026, without the window tests. Portal tests use a fake portal. Separate agents wrote the fake portal and the client from the same document, so a misunderstanding on one side could not hide on the other. If the document itself is wrong, this does not catch it.
+On 27 December 2026, 896 tests passed, not counting the window tests. Portal tests connect to a fake portal. Different agents wrote the fake portal and the portal client from the same document. If one of them had misread it, the two would not have matched and a test would have failed. If the document is wrong, the tests cannot see it.
 
-**Compared with the original** (24 December 2026, 3.1.1 against the original `2c9344b`, same PC, no account, not a dormitory network, median of 2 to 3 runs):
+On 24 December 2026 we compared 3.1.1 with the original (`2c9344b`) on the same PC, without an account and outside a dormitory network. The values are the median of 2 to 3 runs:
 
 | Measurement | Original | This version |
 |---|---|---|
@@ -114,11 +114,11 @@ Three decisions stand out:
 | Start to window | 2.98 s | 2.96 s (no difference) |
 | Private memory | 281 MB | 286 MB (no gain) |
 
-There were few runs, and the two apps do not do exactly the same work. Read this as a direction, not as exact ratios. More values are under [Known limits](#known-limits).
+There were few runs, and the two apps do not do exactly the same work, so do not read exact ratios into this. More values are under [Known limits](#known-limits).
 
 ### Where it is still weak
 
-- The biggest gap: it has not been tried on the real portal with a real account. What we know about the portal comes from the original project and from inference ([docs/PORTAL.md](docs/PORTAL.md)).
+- It has not been tried on the real portal with a real account yet. That is the biggest gap. What we know about the portal comes from the original project and from inference ([docs/PORTAL.md](docs/PORTAL.md)).
 - We do not know whether the portal locks an account after many wrong attempts. That is why the limits are cautious.
 - If you log out and then restart the app, it may sign in again by itself, because that choice is kept only in memory.
 - Names and account labels are stored as plain text.
@@ -134,11 +134,15 @@ There were few runs, and the two apps do not do exactly the same work. Read this
 
 Claude Code agents wrote most of the code in this version.
 
-- **The project owner decided** what to build, which features stay, the tutorial, the portable version, and what gets published and when.
-- **The agents did** the code, tests and documents, and reviewed each other's work. Some technical decisions, such as rewriting the core, were proposed by an agent.
-- **The rules** are in [AGENTS.md](AGENTS.md). [CLAUDE.md](CLAUDE.md) only points there. Releasing is a repeated job and has its own [instructions](.claude/skills/new-version/SKILL.md).
+The project owner decided which features stay, asked for the tutorial and the portable version, and decides what gets published and when. The agents wrote the code, tests and documents and reviewed each other's work. An agent proposed some of the technical decisions, such as rewriting the core.
 
-**How agent code is checked:** with tests, with CI on every change, and with reviews by agents that did not write the code. Green tests were not enough: the 601 attempts above were found by an independent review, not by a test. Unit tests also missed a piece of data leaking into the log. A separate run with recognisable fake personal data caught it, and that run is now part of the test suite (`tests/engine/test_log_leak.py`).
+The agents' rules are in [AGENTS.md](AGENTS.md), and [CLAUDE.md](CLAUDE.md) points to that file. Releasing comes up again and again, so it has its own [instructions](.claude/skills/new-version/SKILL.md).
+
+### How agent code is checked
+
+Tests run on GitHub with every change. Larger changes were also reviewed by agents that did not write the code.
+
+One of those reviews found the 601 attempts above while every test was passing. The unit tests had also missed a piece of data leaking into the log. We caught it by playing through a whole day with recognisable fake personal data. That run is now part of the test suite (`tests/engine/test_log_leak.py`).
 
 ## Architecture
 
