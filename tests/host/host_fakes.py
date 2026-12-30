@@ -41,7 +41,7 @@ SNAPSHOT = {
                  "tutorial_done": True, "tls_chain_fallback": True, "notifications": True, "minimize_to_tray": True,
                  "aggressive_retries": 6, "low_quota_warn_gb": 2.0, "target_ssid": "GSBWIFI"},
     "accounts": ACCOUNTS, "active_account_id": "a1", "pending_kick": None, "yielded_to_other_device": False,
-    "yield_message": "", "app_version": "3.2.2", "quota_history": [], "legacy_configs": [], "notice": "", "other_app_running": False,
+    "yield_message": "", "app_version": "3.2.3", "quota_history": [], "legacy_configs": [], "notice": "", "other_app_running": False,
     "auto_logout_at": None,
     "autopilot": {"intent": "active", "reason": "", "alive": True, "heartbeat_at": 0},
 }
@@ -105,5 +105,5 @@ def _method(name):
     return method
 
 
-for _name in SERVICE_METHODS:
+for _name in (*SERVICE_METHODS, "download_update"):  # the last one is for the host, not the page
     setattr(FakeService, _name, _method(_name))

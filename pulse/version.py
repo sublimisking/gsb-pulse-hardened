@@ -3,7 +3,7 @@
 import sys
 
 APP_NAME = "GSB Pulse Hardened"
-__version__ = "3.2.2"
+__version__ = "3.2.3"
 REPOSITORY = "sublimisking/gsb-pulse-hardened"
 
 
