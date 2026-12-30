@@ -1009,7 +1009,7 @@
   function reportConnect(res) {
     if (!res) return;
     if (res.ok) {
-      showToast("İnternete bağlandınız.", "success");
+      showToast(res.online === false ? res.message : "İnternete bağlandınız.", res.online === false ? "warn" : "success");
     } else if (["needs_kick_confirmation", "cancelled", "busy"].includes(res.status) || !res.status) {
       if (res.status !== "needs_kick_confirmation" && res.message) showToast(res.message, "warn");
     } else {

@@ -47,6 +47,8 @@ Bridge calls arrive on pywebview's threads, hand a command to the worker and wai
 
 Two separate things are tracked.
 
+A login is announced only after a connectivity probe succeeds (at most 45 s, a waiting command ends the wait).
+
 **What the app observes** (`overall_status`):
 
 | Value | Meaning |

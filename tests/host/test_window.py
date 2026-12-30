@@ -269,6 +269,10 @@ def cards_only_say_what_is_known(page):
     other = _describe(page, {**login, "autopilot": {"reason": "other_device"}})
     assert "olabilir" in other["title"] and "otomatik bağlanma açık olabilir" in other["text"]
 
+    waiting = _describe(page, {**login, "busy": True, "busy_message": "Giriş yapıldı, internet açılıyor…"})
+    assert waiting["logout"] and waiting["title"] == "Lütfen bekleyin…"
+    assert not _describe(page, {**login, "busy": True, "busy_message": "Deneniyor…"}).get("logout")
+
     survey = {**login, "autopilot": {"reason": "survey_required"}}
     assert "kendiliğinden gelmezse \"Anketi doldurdum" in _describe(page, survey)["text"]
     manual = _describe(page, {**survey, "settings": {**SNAPSHOT["settings"], "auto_pilot": False}})
