@@ -183,10 +183,12 @@ class Host:
         if not (self._app_dir / "unins000.exe").is_file():
             return {"ok": False, "message": "Bu taşınabilir sürüm kendini güncelleyemiyor. İndirme sayfasından kurun."}
         result = self.service.download_update()
+        if self._quitting:  # closed while downloading: do not install and reopen behind the user's back
+            return {"ok": False, "message": "Uygulama kapanıyor."}
         if not result["ok"]:
             return {"ok": False, "message": result["message"]}
         # /UPDATE: the installer waits for this process to end and starts the app again (packaging/gsb_pulse.iss).
-        self._popen(f'"{result["path"]}" /SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE')
+        self._popen(f'"{result["path"]}" /SILENT /NORESTART /UPDATE')
         threading.Timer(1.0, self.quit).start()
         return {"ok": True, "message": "Güncelleme kuruluyor, uygulama birazdan yeniden açılacak."}
 

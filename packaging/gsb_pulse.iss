@@ -78,7 +78,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Registry]
 ; Same command as pulse\system\autostart.py writes. The second line removes it on uninstall whoever set it.
-Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "GSBPulseHardened"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: startup
+Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "GSBPulseHardened"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: startup; Check: not IsUpdate
 Root: HKCU; Subkey: "{#RunKey}"; ValueType: none; ValueName: "GSBPulseHardened"; Flags: dontcreatekey uninsdeletevalue
 
 [Run]

@@ -347,7 +347,7 @@ def test_only_the_installed_app_updates_itself(make_host, tmp_path):
     quits = []
     host.quit = lambda: quits.append(1)
     assert host.window.functions["install_update"]()["ok"]
-    assert started == [r'"C:\x y\Setup.exe" /SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE']
+    assert started == [r'"C:\x y\Setup.exe" /SILENT /NORESTART /UPDATE']
     deadline = time.monotonic() + 5
     while not quits and time.monotonic() < deadline:
         time.sleep(0.05)
