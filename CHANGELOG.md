@@ -2,6 +2,13 @@
 
 Versions before 3.0.0 belong to [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse).
 
+## 3.2.2 (2026-12-30)
+
+- "Connected" is announced only once the internet really answers, not as soon as the portal accepts the login.
+  Until then the card says the internet is coming up and offers logout; after 45 s it says it has not arrived, and
+  with an empty quota it does not wait at all. The log records how many seconds it took.
+- The 45 s limit is a guess; how long the dormitory network really needs has not been measured.
+
 ## 3.2.1 (2026-12-24)
 
 - The portal's mandatory survey page is recognised and explained. The app never fills it in: one button opens the

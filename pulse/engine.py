@@ -54,6 +54,12 @@ YIELDED_SOON = (
     "açık olabilir). İki cihaz birbirini atmasın diye otomatik bağlanma bekliyor."
 )
 
+INTERNET_WAIT_SECONDS = 45.0
+WAITING_FOR_INTERNET = "Giriş yapıldı, internet açılıyor…"
+NO_INTERNET_YET = "Giriş yapıldı ama internet henüz gelmedi."
+NO_QUOTA_LEFT = "Giriş yapıldı ama genel kotanız bitmiş, bu yüzden internet açılmıyor."
+WAIT_SKIPPED = "Giriş yapıldı, internetin gelmesi beklenmedi."
+
 _logger = logging.getLogger("pulse")
 
 
@@ -62,6 +68,7 @@ class Engine(Monitor):
 
     def __init__(self, **ports: Any) -> None:
         super().__init__(**ports)
+        self._greeting: tuple[LoginResult, bool, float] | None = None  # a login not announced yet
         self._warp_off = False  # we paused it and owe a reconnect
         self._last_try = self._last_connected = float("-inf")
         self._timer_backoff = Backoff(15, 30, 60, 120, 300)
@@ -221,6 +228,7 @@ class Engine(Monitor):
         finally:
             self._restore_warp(logged_in)
         if logged_in:
+            self._announce({})
             self.look(portal=False)
 
     def _session_ended(self) -> bool:
@@ -368,6 +376,7 @@ class Engine(Monitor):
         finally:
             self._restore_warp(logged_in)
         if logged_in:
+            answer = self._announce(answer)  # after WARP is back, it can interrupt the internet itself
             self.look(portal=False)
         return answer
 
@@ -573,9 +582,41 @@ class Engine(Monitor):
         self.update(portal=status)
         self._portal_at = self._mono() if read else float("-inf")
         self._remember(status)
+        notify = is_new or not (result.status == "connected" or was_open or unattended)
+        self._greeting = (result, notify, self._last_connected)
+
+    def _announce(self, answer: Result) -> Result:
+        """Say "connected" only once the internet answers; the portal accepting the login is not that."""
+        greeting, self._greeting = self._greeting, None
+        if greeting is None:
+            return answer
+        result, notify, since = greeting
+        problem = self._wait_for_internet(since)
+        if problem:
+            self.log.add("warn", problem)
+            if notify and problem != WAIT_SKIPPED:
+                self.notify("warn", APP_NAME, problem)
+            return {**answer, "message": problem, "online": False}
         self.log.add("success", result.message)
-        if is_new or not (result.status == "connected" or was_open or unattended):
+        if notify:
             self.notify("success", APP_NAME, result.message)
+        return answer
+
+    def _wait_for_internet(self, since: float) -> str:
+        """Empty once online, else why not. A waiting command (logout) or shutdown ends the wait."""
+        while True:
+            if self.probes.check_internet()["online"]:
+                self.log.add("info", f"İnternet girişten {self._mono() - since:.0f} saniye sonra geldi.")
+                return ""
+            package = self.facts.portal.primary_package()
+            if package and package.remaining_mb <= 0:
+                return NO_QUOTA_LEFT
+            if self._interrupt.is_set() or self._queued or self._after:
+                return WAIT_SKIPPED
+            if self._mono() - since >= INTERNET_WAIT_SECONDS:
+                return NO_INTERNET_YET
+            self.progress(WAITING_FOR_INTERNET)
+            self._sleep(1.0)
 
     # -- logout
 

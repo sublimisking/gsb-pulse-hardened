@@ -268,7 +268,7 @@ def test_links_open_only_fixed_addresses(make_host):
     address, query = opened[1].split("?")
     assert address == "https://github.com/sublimisking/gsb-pulse-hardened/issues/new"
     fields = parse_qs(query)
-    assert set(fields) == {"template", "surum"} and re.fullmatch(r"3\.2\.1, Windows 1[01] \(\d+\)", fields["surum"][0])
+    assert set(fields) == {"template", "surum"} and re.fullmatch(r"3\.2\.2, Windows 1[01] \(\d+\)", fields["surum"][0])
     assert "id: surum" in (UI.parent / ".github/ISSUE_TEMPLATE" / fields["template"][0]).read_text(encoding="utf-8")
     host.window.functions["open_release_page"]()
     assert opened[2] == "https://github.com/sublimisking/gsb-pulse-hardened/releases/latest"

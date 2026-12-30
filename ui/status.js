@@ -109,6 +109,7 @@
       return {
         tone: "busy", pill: "Bekleyin…", title: "Lütfen bekleyin…",
         text: st.busy_message || "Giriş sayfasına bağlanılıyor.", button: "Bekleyin…", action: "",
+        logout: st.busy_message === "Giriş yapıldı, internet açılıyor…", // the login is done, only the internet is awaited
       };
     }
     // Before the first network check the snapshot holds only defaults: no check time, no WARP label.
