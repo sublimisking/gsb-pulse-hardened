@@ -42,10 +42,12 @@ class Service:
         resolve: Callable[[], str] = dns_module.resolve_portal_ip,
         benchmark: Callable[[], dict[str, Any]] = dns_module.benchmark,
         other_app: Callable[[], bool] = original.is_running, check_update: Callable[[], dict[str, Any]] = update.check,
+        download_update: Callable[[Path], dict[str, Any]] = update.download,
         clock: Callable[[], float] = time.time, monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] | None = None, spawn: Callable[[Callable[[], None]], None] | None = None,
     ) -> None:
         folder = Path(data_dir) if data_dir else paths.data_dir()
+        self._folder, self._download_update = folder, download_update
         taken_over = take_over(folder, paths.data_dir().with_name(paths.ORIGINAL_DIR_NAME))  # before anything creates it
         self._log = AppLog(folder / "logs")
         self._vault = Vault(folder, protector, self._log.redactor, clock)
@@ -317,6 +319,12 @@ class Service:
     def check_updates(self) -> dict[str, Any]:
         """Only ever called by the button."""
         result = self._check_update()
+        self._log.add("info" if result["ok"] else "warn", result["message"])
+        return result
+
+    def download_update(self) -> dict[str, Any]:
+        """Only ever called by the button. The host runs the installer."""
+        result = self._download_update(self._folder / "update")
         self._log.add("info" if result["ok"] else "warn", result["message"])
         return result
 

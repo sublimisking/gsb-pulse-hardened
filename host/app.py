@@ -46,10 +46,12 @@ class Host:
         data_dir: Path | None = None,
         open_url: Callable[[str], Any] = webbrowser.open,
         popen: Callable[[str], Any] = subprocess.Popen,
+        app_dir: Path | None = None,
     ) -> None:
         self._instance = instance
         self._open_url = open_url
         self._popen = popen
+        self._app_dir = app_dir or Path(sys.executable).parent
         self._quitting = False
         self._visible = not minimized
         self.pump = UiPump(lambda script: self.window.run_js(script))
@@ -67,6 +69,7 @@ class Host:
             "open_portal_browser": self.open_portal_browser,
             "open_feedback_page": self.open_feedback_page,
             "open_release_page": self.open_release_page,
+            "install_update": self.install_update,
             "show_log_file": self.show_log_file,
         })
         self.window = MainWindow(
@@ -174,6 +177,18 @@ class Host:
     def open_release_page(self) -> bool:
         self._open_url(RELEASES_URL)
         return True
+
+    def install_update(self) -> dict[str, Any]:
+        """Only the installed app can replace itself: the portable EXE has no uninstaller next to it."""
+        if not (self._app_dir / "unins000.exe").is_file():
+            return {"ok": False, "message": "Bu taşınabilir sürüm kendini güncelleyemiyor. İndirme sayfasından kurun."}
+        result = self.service.download_update()
+        if not result["ok"]:
+            return {"ok": False, "message": result["message"]}
+        # /UPDATE: the installer waits for this process to end and starts the app again (packaging/gsb_pulse.iss).
+        self._popen(f'"{result["path"]}" /SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE')
+        threading.Timer(1.0, self.quit).start()
+        return {"ok": True, "message": "Güncelleme kuruluyor, uygulama birazdan yeniden açılacak."}
 
     def show_log_file(self) -> dict[str, Any]:
         path = Path(self.service.log_path())

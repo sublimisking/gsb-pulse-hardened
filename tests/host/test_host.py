@@ -75,7 +75,7 @@ def test_pywebview_resolves_exact_names_only(service):
 def test_every_method_the_page_calls_exists():
     script = "".join(file.read_text(encoding="utf-8") for file in UI.glob("*.js"))
     called = set(re.findall(r"api\(\)\.(\w+)", script))
-    host_functions = {"open_portal_browser", "open_feedback_page", "open_release_page", "show_log_file"}
+    host_functions = {"open_portal_browser", "open_feedback_page", "open_release_page", "show_log_file", "install_update"}
     assert called and called <= set(SERVICE_METHODS) | host_functions
     assert "open_release_url" not in script
 
@@ -268,7 +268,7 @@ def test_links_open_only_fixed_addresses(make_host):
     address, query = opened[1].split("?")
     assert address == "https://github.com/sublimisking/gsb-pulse-hardened/issues/new"
     fields = parse_qs(query)
-    assert set(fields) == {"template", "surum"} and re.fullmatch(r"3\.2\.2, Windows 1[01] \(\d+\)", fields["surum"][0])
+    assert set(fields) == {"template", "surum"} and re.fullmatch(r"3\.2\.3, Windows 1[01] \(\d+\)", fields["surum"][0])
     assert "id: surum" in (UI.parent / ".github/ISSUE_TEMPLATE" / fields["template"][0]).read_text(encoding="utf-8")
     host.window.functions["open_release_page"]()
     assert opened[2] == "https://github.com/sublimisking/gsb-pulse-hardened/releases/latest"
@@ -333,3 +333,22 @@ def test_s10_import_toast_names_the_plaintext_file_left_behind():
     script = (UI / "app.js").read_text(encoding="utf-8")
     body = script[script.index("async function doImportLegacy"):].split("btn-import-legacy")[0]
     assert "source_path" in body and "silinmedi" in body
+
+
+def test_only_the_installed_app_updates_itself(make_host, tmp_path):
+    started = []
+    host = make_host(popen=started.append, app_dir=tmp_path)
+    assert not host.window.functions["install_update"]()["ok"] and not started and not host.service.calls
+
+    (tmp_path / "unins000.exe").write_bytes(b"")
+    host.service.answers["download_update"] = {"ok": False, "message": "imza yok", "path": ""}
+    assert host.window.functions["install_update"]() == {"ok": False, "message": "imza yok"} and not started
+    host.service.answers["download_update"] = {"ok": True, "message": "indi", "path": r"C:\x y\Setup.exe"}
+    quits = []
+    host.quit = lambda: quits.append(1)
+    assert host.window.functions["install_update"]()["ok"]
+    assert started == [r'"C:\x y\Setup.exe" /SILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE']
+    deadline = time.monotonic() + 5
+    while not quits and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert quits == [1]

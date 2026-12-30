@@ -26,7 +26,7 @@
     "connect", "takeover", "disconnect", "resolve_kick", "switch_account", "toggle_warp",
     "scan_modems", "connect_modem", "apply_dns_preset", "toggle_custom_dns", "apply_custom_dns",
     "see_quota_disable_dns", "flush_dns", "run_speed_test",
-    "set_auto_logout", "cancel_auto_logout", "check_updates", "add_account", "update_account", "import_legacy",
+    "set_auto_logout", "cancel_auto_logout", "check_updates", "install_update", "add_account", "update_account", "import_legacy",
   ]);
 
   async function callBridge(name, args) {
@@ -1203,7 +1203,7 @@
     );
   });
 
-  // Update check: only on this click, nothing is downloaded
+  // Update check and install: each only on its click
   const btnCheckUpdates = $("#btn-check-updates");
   if (btnCheckUpdates) {
     btnCheckUpdates.addEventListener("click", async () => {
@@ -1214,12 +1214,27 @@
         const statusEl = $("#update-status-text");
         if (statusEl && res && res.message) statusEl.textContent = res.message;
         if (res && res.message) showToast(res.message, res.ok ? "info" : "warn");
-        $("#btn-open-release").classList.toggle("hidden", !(res && res.has_update));
+        for (const id of ["#btn-install-update", "#btn-open-release"]) {
+          $(id).classList.toggle("hidden", !(res && res.has_update));
+        }
       } finally {
         btnCheckUpdates.disabled = false;
       }
     });
   }
+
+  $("#btn-install-update").addEventListener("click", async (e) => {
+    if (!api()) return;
+    const button = e.currentTarget;
+    button.disabled = true;
+    $("#update-status-text").textContent = "İndiriliyor…";
+    const res = await api().install_update();
+    button.disabled = Boolean(res && res.ok);
+    if (res && res.message) {
+      $("#update-status-text").textContent = res.message;
+      showToast(res.message, res.ok ? "info" : "warn");
+    }
+  });
 
   $("#btn-open-release").addEventListener("click", () => api() && api().open_release_page());
 

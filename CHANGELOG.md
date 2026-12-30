@@ -2,6 +2,12 @@
 
 Versions before 3.0.0 belong to [UruxUs/gsb-pulse](https://github.com/UruxUs/gsb-pulse).
 
+## 3.2.3 (2026-12-30)
+
+- Update from inside the app: "Güncelle" downloads the installer from this repository's latest release, runs it only
+  if it carries the release signature, and reopens the app. The portable EXE still opens the download page.
+- Nothing is checked or downloaded without a click.
+
 ## 3.2.2 (2026-12-30)
 
 - "Connected" is announced only once the internet really answers, not as soon as the portal accepts the login.

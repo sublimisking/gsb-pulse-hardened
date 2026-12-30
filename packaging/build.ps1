@@ -28,6 +28,11 @@ Invoke-Checked $iscc @("/Qp", "/DMyAppVersion=$version", "packaging\gsb_pulse.is
 $installer = Join-Path $root "dist\GSB-Pulse-Hardened-Setup.exe"
 $portable = Join-Path $root "dist\GSB-Pulse-Hardened-Tasinabilir.exe"
 Copy-Item "build\app\GSB-Pulse-Hardened-Tasinabilir.exe" $portable
+# The in-app update installs only what carries this signature; without the key the build cannot be released.
+if (Test-Path "$env:USERPROFILE\.gsb-pulse-signing\release.pem") {
+    Invoke-Checked $python @("packaging\sign_release.py", $installer)
+    Write-Host "$installer.sig"
+} else { Write-Warning "No release key: installer is not signed, do not publish it." }
 foreach ($file in $installer, $portable) {
     $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
     [IO.File]::WriteAllText("$file.sha256", "$hash *$(Split-Path -Leaf $file)`n")  # LF, for sha256sum -c

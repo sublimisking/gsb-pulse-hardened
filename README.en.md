@@ -71,7 +71,8 @@ Not covered: malware running under your Windows account can read the stored cred
 |---|---|
 | `wifi.gsb.gov.tr` (HTTPS) | Login, logout, quota |
 | `clients3.google.com`, `connectivitycheck.gstatic.com`, `www.msftconnecttest.com` (HTTP) | Background connectivity check |
-| `api.github.com` (HTTPS) | Only when you click the update button, one request. Nothing is downloaded |
+| `api.github.com` (HTTPS) | Only when you click "check for updates" or "update" |
+| release files on `github.com` (HTTPS) | Only when you click "update". The installer runs only if its release signature holds; the signing key is not on GitHub, I keep it |
 | `speed.cloudflare.com` | Only when you start a speed test (10 MB at most) |
 | `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (port 443) | Latency test only |
 | The listed public DNS servers (port 53) | DNS comparison only |

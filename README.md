@@ -71,7 +71,8 @@ Korumadığı şey: kendi Windows hesabınızla çalışan zararlı bir yazılı
 |---|---|
 | `wifi.gsb.gov.tr` (HTTPS) | Giriş, çıkış, kota |
 | `clients3.google.com`, `connectivitycheck.gstatic.com`, `www.msftconnecttest.com` (HTTP) | Arka planda, internet var mı denetimi |
-| `api.github.com` (HTTPS) | Yalnız "Güncellemeye bak" düğmesine basınca, tek istek. Hiçbir şey indirilmez |
+| `api.github.com` (HTTPS) | Yalnız "Güncellemeye bak" ve "Güncelle" düğmelerine basınca |
+| `github.com` sürüm dosyaları (HTTPS) | Yalnız "Güncelle"ye basınca. Kurulum dosyası, sürüm imzası tutmuyorsa çalıştırılmaz. İmza anahtarı GitHub'da değil, bende |
 | `speed.cloudflare.com` | Yalnız hız ölçümünü siz başlatınca (en çok 10 MB) |
 | `1.1.1.1`, `8.8.8.8`, `store.steampowered.com`, `wifi.gsb.gov.tr` (443) | Yalnız tepki süresi testinde |
 | Listedeki açık DNS sunucuları (53) | Yalnız DNS karşılaştırmasında |

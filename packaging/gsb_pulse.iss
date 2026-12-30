@@ -83,8 +83,29 @@ Root: HKCU; Subkey: "{#RunKey}"; ValueType: none; ValueName: "GSBPulseHardened";
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:RunApp}"; Flags: nowait postinstall skipifsilent
+; The in-app update runs this installer silently and wants the app back afterwards.
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent; Check: IsUpdate
 
 [Code]
+function IsUpdate: Boolean;
+begin
+  Result := Pos('/UPDATE', Uppercase(GetCmdTail)) > 0;
+end;
+
+{ The app that started the update is still closing; give it up to 30 s before the AppMutex check. }
+function InitializeSetup: Boolean;
+var
+  I: Integer;
+begin
+  I := 0;
+  while IsUpdate and CheckForMutexes('Global\GSBPulseHardened_SingleInstance_Mutex_v1') and (I < 300) do
+  begin
+    Sleep(100);
+    I := I + 1;
+  end;
+  Result := True;
+end;
+
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
   Result := MemoDirInfo + NewLine + NewLine;

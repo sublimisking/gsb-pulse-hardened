@@ -25,7 +25,7 @@ ui/ (page)  <-- bridge -->  host/  -->  pulse.service  -->  pulse.engine  -->  p
 | `pulse/snapshot.py` | Facts and the state object the page renders |
 | `pulse/portal/` | HTTP client, page parsers, TLS contexts, bundled intermediates |
 | `pulse/store/` | DPAPI account store, settings table, redacted log, one-time takeover of older data |
-| `pulse/update.py` | Manual update check |
+| `pulse/update.py` | Update check and signed installer download, each on a click |
 | `pulse/version.py` | Name, version and repository |
 | `pulse/system/` | Wi-Fi (WLAN API), DNS, WARP, connectivity probes, traffic, autostart, paths, detection of the original app |
 | `ui/` | `app.js` rendering, `status.js` wording per state, `tour.js` tutorial |
@@ -105,7 +105,10 @@ environment, and verifies certificate and host name against the Windows store, t
 never trust anchors. A certificate failure means nothing is sent. Portal HTML is data: it is parsed,
 never rendered in the app window. Connectivity probes are plain HTTP and only decide whether to look
 at the portal. The update check is one HTTPS request to `api.github.com` per click, without redirects; only a
-version number is taken from the answer.
+version number is taken from the answer. "Update" downloads the installer and its signature from the fixed release
+address (redirects allowed, GitHub's file host needs them). The signature covers version and file hash (RSA 3072,
+public key in `pulse/update.py`), so neither a changed file nor a renamed older release runs. The installer gets
+`/UPDATE`, waits for the app to close and starts it again.
 
 **Page to Python.** pywebview gets plain closures, not an object, so only listed names exist.
 Arguments are type-checked. The page is a local file with a Content-Security-Policy, and navigation

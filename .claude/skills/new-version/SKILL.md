@@ -13,5 +13,5 @@ Publishing and making the repository public each need my explicit yes. Preparing
 4. Open a pull request with `gh pr create -R sublimisking/gsb-pulse-hardened --base main`, so that it does not go to the original project. Wait for green CI and for my approval of the merge.
 5. Build from the merged commit with `packaging\build.ps1`. Build again after every later fix: an installer from before the last fixes was nearly delivered once.
 6. Start the installed app and the portable EXE.
-7. Ask me. After my yes, push the tag and upload the four files from `dist\`: both EXE files and their `.sha256`. If a draft exists, replace its files instead of creating a second release.
+7. Ask me. After my yes, push the tag and upload the five files from `dist\`: both EXE files, their `.sha256` and `GSB-Pulse-Hardened-Setup.exe.sig` (without it the in-app update refuses the release). If a draft exists, replace its files instead of creating a second release.
 8. Compare the SHA-256 values with the digests GitHub shows.
